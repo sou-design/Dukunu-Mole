@@ -21,23 +21,60 @@ const HELP = {
 
 const show = (text, kind = "info") => { byId("msg").className = kind; byId("msg").textContent = text; };
 
+let restoreSent = false;
+
+function join(name) {
+  send = connectToGame(name, onMessage, ok => byId("connection").className = "dot " + (ok ? "on" : "off"));
+  try { localStorage.setItem("dm.name", name); } catch (e) {}
+  byId("login").classList.add("hidden");
+  byId("game").classList.remove("hidden");
+}
+
 byId("login").addEventListener("submit", ev => {
   ev.preventDefault();
   const name = byId("name").value.trim();
   if (name.length < 2) return;
-  send = connectToGame(name, onMessage, ok => byId("connection").className = "dot " + (ok ? "on" : "off"));
-  byId("login").classList.add("hidden");
-  byId("game").classList.remove("hidden");
+  join(name);
 });
 
+try { const saved = localStorage.getItem("dm.name"); if (saved) join(saved); } catch (e) {}
+
 function onMessage(m) {
-  if (m.type === "rejected") show("This name is already used by another phone.", "error");
+  if (m.type === "rejected") {
+    try { localStorage.removeItem("dm.name"); } catch (e) {}
+    show("This name is already used by another phone.", "error");
+  }
   if (m.type === "state") onState(m);
+}
+
+function restoreCard(c) {
+  const option = (state.options || []).find(o => o.plot === c.plot && o.code === c.code) || { plot: c.plot, code: c.code, label: c.code, cost: 0 };
+  const card = Object.assign({}, option, { permit: c.permit === true });
+  if (card.permit) { card.cost += option.permit || 0; card.label += " (permit)"; }
+  if (c.tree) { card.tree = c.tree; card.label += ` (${c.tree}-value tree)`; }
+  if (c.code === "hunting") card.label = "Hunting (random)";
+  return card;
+}
+
+function restoreSentChoices(s) {
+  if (s.phase === "activities" && Array.isArray(s.sent) && s.sent.length) {
+    cart = s.sent.map(restoreCard);
+    sent = JSON.stringify(cardsToSend());
+  }
+  if (s.phase === "market" && s.sent && s.sent.sell) {
+    Object.entries(s.sent.sell).forEach(([k, v]) => sell[k] = v);
+    Object.entries(s.sent.buy || {}).forEach(([k, v]) => sell["buy" + k] = v);
+    sell.health = s.sent.health || 0;
+    restoreSent = true;
+  }
 }
 
 function onState(s) {
   state = s;
-  if (s.phase !== lastPhase) { cart = []; chosen = []; sell = {}; sent = ""; selectedPlot = 0; lastPhase = s.phase; show(""); }
+  if (s.phase !== lastPhase) {
+    cart = []; chosen = []; sell = {}; sent = ""; selectedPlot = 0; lastPhase = s.phase; show("");
+    restoreSentChoices(s);
+  }
   const team = s.community;
   byId("team").textContent = team ? team.color + " team" : (s.parkManager ? "Park manager" : "No team yet");
   byId("team").style.color = team ? teamColor(team.color) : "";
@@ -197,6 +234,7 @@ function renderMarket(panel) {
   const wood = total(WOOD, after);
   const value = { sell: Object.fromEntries(items.map(k => [k, sell[k] || 0])),
     buy: Object.fromEntries(buys.map(k => [k, sell["buy" + k] || 0])), health };
+  if (restoreSent) { sent = JSON.stringify(value); restoreSent = false; }
   const stepper = (key, max) => `<div class="stepper"><button data-step="${key}" data-by="-1" ${(sell[key] || 0) > 0 ? "" : "disabled"}>−</button>
     <b>${sell[key] || 0}</b><button data-step="${key}" data-by="1" ${(sell[key] || 0) < max ? "" : "disabled"}>+</button></div>`;
   panel.innerHTML = `
