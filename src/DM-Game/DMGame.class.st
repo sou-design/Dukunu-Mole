@@ -341,6 +341,13 @@ DMGame >> runnerPresenter: aPresenter [
 
 ]
 
+{ #category : 'as yet unclassified' }
+DMGame >> sentBy: aCommunity [
+	phase = 'activities' ifTrue: [ ^ placements at: aCommunity ifAbsent: [ #() ] ].
+	phase = 'market' ifTrue: [ ^ orders at: aCommunity ifAbsent: [ Dictionary new ] ].
+	^ #()
+]
+
 { #category : 'initialization' }
 DMGame >> startGame [
 	super startGame.
@@ -382,7 +389,8 @@ DMGame >> stateFor: aClient [
 		community := self communityOf: aClient.
 		state
 			at: 'community' put: (self communityState: community);
-			at: 'options' put: (phase = 'activities' ifTrue: [ self optionsFor: community ] ifFalse: [ #() ]) ].
+			at: 'options' put: (phase = 'activities' ifTrue: [ self optionsFor: community ] ifFalse: [ #() ]);
+			at: 'sent' put: (self sentBy: community) ].
 	aClient role = DMParkManagerRole ifTrue: [
 		state at: 'parkManager' put: self parkManagerState ].
 	aClient role = DMGameMasterRole ifTrue: [
