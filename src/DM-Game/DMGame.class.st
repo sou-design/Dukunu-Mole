@@ -257,14 +257,11 @@ DMGame >> proceed [
 ]
 
 { #category : 'ui' }
-DMGame >> refreshCormasUI [
-	| builder |
-	[ runnerPresenter displayCurrentTimeStep.
-	builder := (runnerPresenter instVarNamed: 'spacePresenter') spaceBuilder.
-	builder renderIn: builder container.
-	builder container signalUpdate ]
+DMGame >> refreshCormasUI [ 
+	[ runnerPresenter defer: [ runnerPresenter updateAfterStep ] ]
 		on: Error
 		do: [ :e | Transcript showCr: 'Cormas window not refreshed: ' , e messageText ]
+
 ]
 
 { #category : 'activities' }

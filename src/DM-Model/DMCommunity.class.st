@@ -101,7 +101,7 @@ DMCommunity >> displayColor [
 		at: #blue put: '378ADD';
 		at: #green put: '3B6D11';
 		at: #red put: 'E24B4A';
-		at: #yellow put: 'EF9F27';
+		at: #yellow put: 'E5B80B';
 		yourself.
 	^ CMColor fromHexString: (hex at: color)
 ]

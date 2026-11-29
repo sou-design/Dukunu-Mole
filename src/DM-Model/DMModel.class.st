@@ -507,9 +507,10 @@ DMModel >> startRound: aRound [
 { #category : 'stepping' }
 DMModel >> step [
 	<control>
-	(self islandPlots select: [ :p | p cocoaYear > 0 ]) do: [ :p |
-		(activities anySatisfy: [ :a | a plot == p and: [ a class = DMCocoaProduction ] ])
-			ifFalse: [ p cocoaYear: 0 ] ].
+	(self islandPlots select: [ :p |
+		p cocoaYear > 0 and: [
+			(activities anySatisfy: [ :a | a plot == p and: [ a class = DMCocoaProduction ] ]) not ] ])
+			do: [ :p | p cocoaYear: (p cocoaYear = 3 ifTrue: [ 0 ] ifFalse: [ p cocoaYear + 1 ]) ].
 	activities do: [ :each | each finish ].
 	activities := OrderedCollection new.
 	self updateForests
@@ -531,7 +532,7 @@ DMModel >> updateForests [
 ]
 
 { #category : 'round 4' }
-DMModel >> urbanise [
+DMModel >> urbanise [ 
 	| newCity newFarmland red |
 	newCity := self cellAt: 7 at: 5.
 	newFarmland := self cellAt: 6 at: 4.
@@ -539,6 +540,9 @@ DMModel >> urbanise [
 	red ownedPlots remove: newCity ifAbsent: [ ].
 	newCity owner: #none.
 	newCity landCover: DMUrban new.
+	((self entitiesOfClass: DMRoad) select: [ :road |
+		road from landCover class = DMUrban and: [ road to landCover class = DMUrban ] ])
+			do: [ :road | road delete ].
 	newFarmland owner: red.
 	red addOwnedPlot: newFarmland.
 	self buildRoadFrom: newCity
