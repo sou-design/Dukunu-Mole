@@ -14,7 +14,7 @@ const HELP = {
   park: "The park manager is creating the park. Wait.",
   activities: "Tap a plot, choose an activity for one family, then send your cards.",
   guard: "The forest guard is checking. Wait.",
-  market: "Choose what you sell and how many families get health and education, then send.",
+  market: "Choose what you sell, what you buy and how many families get health and education, then send.",
   results: "Here is what happened this decade.",
   ended: "The game is over."
 };
@@ -95,7 +95,7 @@ function sendBar(label, value) {
 }
 
 function cardsToSend() {
-  return cart.map(c => ({ plot: c.plot, code: c.code, permit: c.permit === true }));
+  return cart.map(c => ({ plot: c.plot, code: c.code, permit: c.permit === true, tree: c.tree || "" }));
 }
 
 function huntingHtml(report) {
@@ -126,10 +126,9 @@ function renderActivities(panel) {
       html += shown.map(o => o.code === "hunting"
         ? `<div class="option">Hunting – the die decides the animals <small>${price(o.cost)}</small><div class="choices">
             <button data-hunt ${can(o.cost) ? "" : "disabled"}>Randomize</button></div></div>`
-        : o.permit === undefined
-          ? button(`data-code="${o.code}"`, o.label, o.cost)
-          : button(`data-code="${o.code}" data-permit="${o.permit}"`, `${o.label} with permit`, o.cost + o.permit)
-            + button(`data-code="${o.code}"`, `${o.label} without permit`, o.cost)).join("")
+        : variants(o, plot).map(v => button(
+            `data-code="${o.code}" data-tree="${v.tree}"` + (v.permit ? ` data-permit="${o.permit}"` : ""),
+            v.label, o.cost + (v.permit ? o.permit : 0))).join("")).join("")
         || "<p>Nothing your team can do here.</p>";
     }
   }
@@ -137,14 +136,18 @@ function renderActivities(panel) {
     ? "<ul class='cart'>" + cart.map((c, i) => `<li>${c.label} · plot ${c.plot} · ${price(c.cost)} <button data-remove="${i}">✕</button></li>`).join("") + "</ul>"
     : "<p>No card yet.</p>");
   html += sendBar("Send my cards", cardsToSend());
+  html += permissionsHtml();
   panel.innerHTML = html;
   const add = card => { cart.push(card); refresh(); };
   panel.querySelectorAll("[data-remove]").forEach(b => b.onclick = () => { cart.splice(+b.dataset.remove, 1); refresh(); });
   panel.querySelectorAll("[data-code]").forEach(b => b.onclick = () => {
     const card = Object.assign({}, here.find(o => o.code === b.dataset.code), { permit: false });
     if (b.dataset.permit) { card.permit = true; card.cost += +b.dataset.permit; card.label += " (permit)"; }
+    if (b.dataset.tree) { card.tree = b.dataset.tree; card.label += ` (${b.dataset.tree}-value tree)`; }
     add(card);
   });
+  panel.querySelectorAll("[data-allow]").forEach(b => b.onclick = () =>
+    send({ type: "permission", value: { team: b.dataset.allow, allow: b.dataset.on === "1" } }));
   panel.querySelectorAll("[data-hunt]").forEach(b => b.onclick = () => {
     const card = Object.assign({}, here.find(o => o.code === "hunting"), { permit: false });
     card.label = "Hunting (random)";
@@ -158,17 +161,42 @@ function renderActivities(panel) {
   };
 }
 
+function variants(o, plot) {
+  const trees = o.code === "householdWood" && plot.low > 0 && plot.high > 0 ? ["low", "high"] : [""];
+  const permits = o.permit === undefined ? [null] : [true, false];
+  return trees.flatMap(tree => permits.map(permit => ({
+    tree, permit: permit === true,
+    label: o.label + (tree ? ` – ${tree}-value tree` : "") + (permit === null ? "" : permit ? " with permit" : " without permit")
+  })));
+}
+
+function permissionsHtml() {
+  const mine = state.community.color;
+  const allowed = state.community.allowed || [];
+  return `<h2>Your plots</h2><p class="help">Let another team play on your plots.</p>`
+    + ["blue", "green", "red", "yellow"].filter(c => c !== mine).map(c => {
+      const on = allowed.includes(c);
+      return `<div class="row"><span style="color:${teamColor(c)}"><b>${c}</b> <small>${on ? "allowed" : "not allowed"}</small></span>
+        <button data-allow="${c}" data-on="${on ? 0 : 1}">${on ? "Refuse" : "Allow"}</button></div>`;
+    }).join("");
+}
+
 function renderMarket(panel) {
   const t = state.community;
   const items = Object.keys(state.prices).filter(k => k !== "cocoa" && t.stock[k] > 0);
   const health = sell.health || 0;
   const after = Object.assign({}, t.stock);
   items.forEach(k => after[k] -= sell[k] || 0);
-  const cash = t.cash + (t.stock.cocoa || 0) * state.prices.cocoa
+  const buys = Object.keys(state.buyPrices || {});
+  buys.forEach(k => after[k] = (after[k] || 0) + (sell["buy" + k] || 0));
+  const income = t.cash + (t.stock.cocoa || 0) * state.prices.cocoa
     + items.reduce((sum, k) => sum + (sell[k] || 0) * state.prices[k], 0);
+  const spent = buys.reduce((sum, k) => sum + (sell["buy" + k] || 0) * state.buyPrices[k], 0);
+  const cash = income - spent;
   const food = total(FOOD, after);
   const wood = total(WOOD, after);
-  const value = { sell: Object.fromEntries(items.map(k => [k, sell[k] || 0])), health };
+  const value = { sell: Object.fromEntries(items.map(k => [k, sell[k] || 0])),
+    buy: Object.fromEntries(buys.map(k => [k, sell["buy" + k] || 0])), health };
   const stepper = (key, max) => `<div class="stepper"><button data-step="${key}" data-by="-1" ${(sell[key] || 0) > 0 ? "" : "disabled"}>−</button>
     <b>${sell[key] || 0}</b><button data-step="${key}" data-by="1" ${(sell[key] || 0) < max ? "" : "disabled"}>+</button></div>`;
   panel.innerHTML = `
@@ -184,6 +212,9 @@ function renderMarket(panel) {
     <h2>Sell</h2>
     ${items.length ? items.map(k => `<div class="row"><span>${RESOURCE_NAMES[k]} <small>${t.stock[k]} in stock · ${price(state.prices[k])} each</small></span>
       ${stepper(k, t.stock[k])}</div>`).join("") : "<p>Nothing else to sell.</p>"}
+    <h2>Buy</h2>
+    ${buys.map(k => `<div class="row"><span>${RESOURCE_NAMES[k]} <small>${price(state.buyPrices[k])} each</small></span>
+      ${stepper("buy" + k, (sell["buy" + k] || 0) + Math.floor(cash / state.buyPrices[k]))}</div>`).join("")}
     <h2>Health and education</h2>
     <div class="row"><span>Families <small>1 dobra each, only if the needs are met</small></span>${stepper("health", t.families)}</div>
     ${sendBar("Send my choices", value)}`;

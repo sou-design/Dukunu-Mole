@@ -58,10 +58,10 @@ function drawBoard(container, cells, options = {}) {
     .map(i => { const a = Math.PI / 180 * (60 * i - 30); return `${x + s * Math.cos(a)},${y + s * Math.sin(a)}`; })
     .join(" ");
 
-  const roadCells = cells.filter(c => c.road);
-  roadCells.forEach(c => neighbours(c, roadCells).filter(n => n.id > c.id).forEach(n => {
+  const cellsById = new Map(cells.map(c => [c.id, c]));
+  cells.forEach(c => (c.roadTo || []).filter(id => cellsById.has(id)).forEach(id => {
     const [x1, y1] = centre(c);
-    const [x2, y2] = centre(n);
+    const [x2, y2] = centre(cellsById.get(id));
     svg("line", { x1, y1, x2, y2 }, roads);
   }));
 
