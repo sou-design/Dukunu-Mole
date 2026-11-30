@@ -21,10 +21,6 @@ DMPlot >> aspectDefault: look [
 	borderColor := visible
 		ifTrue: [ CMColor gray ]
 		ifFalse: [ CMColor white ].
-	(self isOnIsland and: [ self cormasModel isInPark: self ]) ifTrue: [
-		borderColor := CMColor white.
-		borderWidth := 0.08 ].
-	
 	visible ifFalse: [ look beInvisible ].
 	
 	^ look 

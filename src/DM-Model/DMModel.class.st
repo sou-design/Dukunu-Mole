@@ -4,8 +4,6 @@ Class {
 	#instVars : [
 		'plots',
 		'activities',
-		'parkPlots',
-		'parkRules',
 		'certificates',
 		'tourists',
 		'guided',
@@ -258,8 +256,6 @@ DMModel >> initialize [
 
 { #category : 'park' }
 DMModel >> initializePark [
-	parkPlots := OrderedCollection new.
-	parkRules := Dictionary new.
 	certificates := Dictionary new.
 	tourists := 0.
 	guided := 0.
@@ -293,7 +289,7 @@ DMModel >> inspection [
 
 { #category : 'park' }
 DMModel >> isAllowedInPark: anActivityClass [
-	^ parkRules at: anActivityClass ifAbsent: [ true ]
+	^ (self entitiesOfClass: DMPark) allSatisfy: [ :park | park allows: anActivityClass ]
 ]
 
 { #category : 'as yet unclassified' }
@@ -303,7 +299,7 @@ DMModel >> isFree: aPlot [
 
 { #category : 'park' }
 DMModel >> isInPark: aPlot [
-	^ parkPlots includes: aPlot
+	^ aPlot aggregates anySatisfy: [ :each | each class = DMPark ]
 ]
 
 { #category : 'as yet unclassified' }
@@ -371,16 +367,6 @@ DMModel >> ownerMatrix [
 	N N N G R N N N
 	N N N N N N N N
 	N N N N N N N N )
-]
-
-{ #category : 'park' }
-DMModel >> parkPlots [
-	^ parkPlots
-]
-
-{ #category : 'park' }
-DMModel >> parkRules [
-	^ parkRules
 ]
 
 { #category : 'as yet unclassified' }
@@ -491,10 +477,15 @@ DMModel >> setOwnerOf: aPlot code: aCode [
 
 { #category : 'park' }
 DMModel >> setPark: aCollectionOfPlots rules: aDictionary [
+	| park |
 	aCollectionOfPlots asSet size = 5 ifFalse: [ ^ 'parkNeedsFivePlots' ].
 	(aCollectionOfPlots allSatisfy: [ :p | p isOnIsland ]) ifFalse: [ ^ 'notOnIsland' ].
-	parkPlots := aCollectionOfPlots asOrderedCollection.
-	parkRules := aDictionary.
+	park := (self entitiesOfClass: DMPark)
+		ifEmpty: [ self newEntity: DMPark ]
+		ifNotEmpty: [ :parks | parks first ].
+	park removeComponents: park components copy.
+	park addComponents: aCollectionOfPlots asOrderedCollection.
+	park rules: aDictionary.
 	^ 'ok'
 ]
 

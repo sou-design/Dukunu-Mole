@@ -224,7 +224,7 @@ DMGame >> place: anActivityClass card: aCard for: aCommunity [
 		(self reportOf: aCommunity) at: 'permit' put: (model buyPermitFor: activity) ]
 ]
 
-{ #category : 'stepping - auto' }
+{ #category : 'stepping ' }
 DMGame >> proceed [
 	phase = 'ready' ifTrue: [
 		self startRound.
