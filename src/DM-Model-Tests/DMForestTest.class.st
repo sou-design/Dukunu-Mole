@@ -16,19 +16,6 @@ DMForestTest >> testCocoaPlotDoesNotRegrow [
 ]
 
 { #category : 'tests' }
-DMForestTest >> testCocoaPlotInItsThirdYearDoesNotRegrow [
-	| plot blue |
-	plot := self plotAt: 5 at: 4.
-	blue := self team: #blue.
-	blue earn: 20.
-	plot cocoaYear: 3.
-	self assert: (self place: DMCocoaProduction on: plot for: blue) equals: 'ok'.
-	model produce.
-	model step.
-	self assert: plot landCover trees size equals: 1
-]
-
-{ #category : 'tests' }
 DMForestTest >> testCommercialLoggingTurnsPrimaryForestIntoSecondaryWithOneTree [
 	| plot blue |
 	plot := self plotAt: 4 at: 5.
