@@ -362,7 +362,11 @@ DMGame >> startRound [
 	self round > 1 ifTrue: [
 		model communities do: [ :c | c addFamily: (model newEntity: DMFamily) ] ].
 	model communities do: [ :c | c repayDebt ].
-	model startRound: self round.
+	self round = 3 ifTrue: [ model welcomeTourists: 3 ].
+	self round = 4 ifTrue: [
+	model welcomeTourists: model guided + 1.
+	model urbanise ].
+	model clearInspection.
 	placements := OrderedDictionary new.
 	orders := Dictionary new.
 	reports := Dictionary new.

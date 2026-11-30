@@ -51,7 +51,7 @@ DMModel >> applyInitialBoard [
 			self setElevationOf: plot level: (self elevationMatrix at: index) ] ]
 ]
 
-{ #category : 'round 4' }
+{ #category : 'urbanisation' }
 DMModel >> buildRoadFrom: aCity [
 	| current |
 	current := aCity.
@@ -64,7 +64,7 @@ DMModel >> buildRoadFrom: aCity [
 		current := next ]
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> buyPermitFor: aLoggingActivity [
 	| plot community price |
 	self isRound3OrLater ifFalse: [ ^ 'notYet' ].
@@ -86,17 +86,17 @@ DMModel >> buyPrices [
 		yourself
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> certificatesIssued [
 	^ certificates inject: 0 into: [ :sum :each | sum + each ]
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> certificatesOf: aCommunity [
 	^ certificates at: aCommunity color ifAbsent: [ 0 ]
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> certify: aCommunity [
 	self isRound3OrLater ifFalse: [ ^ 'notYet' ].
 	self certificatesIssued >= 3 ifTrue: [ ^ 'noCertificateLeft' ].
@@ -104,6 +104,12 @@ DMModel >> certify: aCommunity [
 	aCommunity pay: 1.
 	certificates at: aCommunity color put: (self certificatesOf: aCommunity) + 1.
 	^ 'ok'
+]
+
+{ #category : 'as yet unclassified' }
+DMModel >> clearInspection [
+	inspection := Dictionary new.
+	guided := 0
 ]
 
 { #category : 'as yet unclassified' }
@@ -172,7 +178,7 @@ DMModel >> createRoads [
 
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> ecoGuidesOf: aCommunity [
 	^ activities count: [ :a | a class = DMEcoGuide and: [ a community == aCommunity ] ]
 ]
@@ -191,16 +197,21 @@ DMModel >> elevationMatrix [
 	0 0 0 0 0 0 0 0 )
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> guideTourist [
 	guided < tourists ifFalse: [ ^ false ].
 	guided := guided + 1.
 	^ true
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> guided [
 	^ guided
+]
+
+{ #category : 'park' }
+DMModel >> hasPark [
+	^ self currentTimeStep >= 2
 ]
 
 { #category : 'as yet unclassified' }
@@ -245,7 +256,17 @@ DMModel >> initialize [
 	self resetRound3
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
+DMModel >> initializePark [
+	parkPlots := OrderedCollection new.
+	parkRules := Dictionary new.
+	certificates := Dictionary new.
+	tourists := 0.
+	guided := 0.
+	inspection := Dictionary new
+]
+
+{ #category : 'park' }
 DMModel >> inspect: aPlot fine: anInteger [
 	| loggings activity fine |
 	inspection isEmpty ifFalse: [ ^ 'alreadyInspected' ].
@@ -265,12 +286,12 @@ DMModel >> inspect: aPlot fine: anInteger [
 	^ 'ok'
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> inspection [
 	^ inspection
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> isAllowedInPark: anActivityClass [
 	^ parkRules at: anActivityClass ifAbsent: [ true ]
 ]
@@ -280,14 +301,9 @@ DMModel >> isFree: aPlot [
 	^ activities noneSatisfy: [ :each | each plot == aPlot and: [ each class sharesPlot not ] ]
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> isInPark: aPlot [
 	^ parkPlots includes: aPlot
-]
-
-{ #category : 'round 3' }
-DMModel >> isRound3OrLater [
-	^ self currentTimeStep >= 2
 ]
 
 { #category : 'as yet unclassified' }
@@ -314,7 +330,7 @@ DMModel >> maxTrucks [
 	^ 6
 ]
 
-{ #category : 'round 4' }
+{ #category : 'urbanisation' }
 DMModel >> northEastOf: aPlot [
 	| index row column |
 	index := self cells indexOf: aPlot.
@@ -323,7 +339,7 @@ DMModel >> northEastOf: aPlot [
 	^ self cellAt: row - 1 at: (row odd ifTrue: [ column ] ifFalse: [ column + 1 ])
 ]
 
-{ #category : 'round 4' }
+{ #category : 'urbanisation' }
 DMModel >> northWestOf: aPlot [
 	| index row column |
 	index := self cells indexOf: aPlot.
@@ -357,12 +373,12 @@ DMModel >> ownerMatrix [
 	N N N N N N N N )
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> parkPlots [
 	^ parkPlots
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> parkRules [
 	^ parkRules
 ]
@@ -412,16 +428,6 @@ DMModel >> reasonAgainst: anActivityClass on: aPlot for: aCommunity [
 	(anActivityClass needsTruck and: [ self trucksInUse >= self maxTrucks ]) ifTrue: [ ^ 'noTruckLeft' ].
 	(anActivityClass costOn: aPlot) > aCommunity cash ifTrue: [ ^ 'notEnoughMoney' ].
 	^ 'ok'
-]
-
-{ #category : 'round 3' }
-DMModel >> resetRound3 [
-	parkPlots := OrderedCollection new.
-	parkRules := Dictionary new.
-	certificates := Dictionary new.
-	tourists := 0.
-	guided := 0.
-	inspection := Dictionary new
 ]
 
 { #category : 'as yet unclassified' }
@@ -483,23 +489,13 @@ DMModel >> setOwnerOf: aPlot code: aCode [
 	(self communityOfColor: (self ownerCodes at: aCode)) addOwnedPlot: aPlot
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> setPark: aCollectionOfPlots rules: aDictionary [
 	aCollectionOfPlots asSet size = 5 ifFalse: [ ^ 'parkNeedsFivePlots' ].
 	(aCollectionOfPlots allSatisfy: [ :p | p isOnIsland ]) ifFalse: [ ^ 'notOnIsland' ].
 	parkPlots := aCollectionOfPlots asOrderedCollection.
 	parkRules := aDictionary.
 	^ 'ok'
-]
-
-{ #category : 'round 3' }
-DMModel >> startRound: aRound [
-	aRound = 3 ifTrue: [ tourists := 3 ].
-	aRound = 4 ifTrue: [
-		tourists := guided + 1.
-		self urbanise ].
-	inspection := Dictionary new.
-	guided := 0
 ]
 
 { #category : 'stepping' }
@@ -514,7 +510,7 @@ DMModel >> step [
 	self updateForests
 ]
 
-{ #category : 'round 3' }
+{ #category : 'park' }
 DMModel >> tourists [
 	^ tourists
 ]
@@ -529,7 +525,7 @@ DMModel >> updateForests [
 	self islandPlots do: [ :plot | plot landCover evolve ]
 ]
 
-{ #category : 'round 4' }
+{ #category : 'urbanisation' }
 DMModel >> urbanise [ 
 	| newCity newFarmland red |
 	newCity := self cellAt: 7 at: 5.
@@ -544,4 +540,9 @@ DMModel >> urbanise [
 	newFarmland owner: red.
 	red addOwnedPlot: newFarmland.
 	self buildRoadFrom: newCity
+]
+
+{ #category : 'as yet unclassified' }
+DMModel >> welcomeTourists: anInteger [
+	tourists := anInteger
 ]
