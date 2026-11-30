@@ -150,7 +150,7 @@ DMGame >> optionsFor: aCommunity [
 					at: 'cost' put: (class costOn: plot);
 					yourself.
 				((class inheritsFrom: DMLogging)
-					and: [ model isRound3OrLater and: [ class canHavePermitOn: plot ] ])
+					and: [ model hasPark and: [ class canHavePermitOn: plot ] ])
 						ifTrue: [ option at: 'permit' put: (class permitCostOn: plot) ].
 				options add: option ] ] ].
 	^ options asArray
@@ -167,7 +167,7 @@ DMGame >> parkManagerState [
 	model := self cormasModel.
 	^ Dictionary new
 		at: 'canCreatePark' put: phase = 'park';
-		at: 'canCertify' put: (model isRound3OrLater and: [ #( 'park' 'activities' ) includes: phase ]);
+		at: 'canCertify' put: (model hasPark and: [ #( 'park' 'activities' ) includes: phase ]);
 		at: 'caught' put: self caught;
 		at: 'forbidden' put: ((self parkActivityClasses reject: [ :class | model isAllowedInPark: class ])
 			collect: [ :class | class code ]) asArray;
@@ -189,7 +189,7 @@ DMGame >> parkManagerSubmit: aValue [
 	(phase = 'park' and: [ aValue includesKey: 'park' ]) ifTrue: [ self createParkFrom: aValue ].
 	(phase = 'guard' and: [ aValue includesKey: 'guard' ]) ifTrue: [ guardChoice := aValue ].
 	(aValue includesKey: 'certify') ifTrue: [
-		(model isRound3OrLater and: [ #( 'park' 'activities' ) includes: phase ]) ifTrue: [
+		(model hasPark and: [ #( 'park' 'activities' ) includes: phase ]) ifTrue: [
 			model certify: (model communityOfColor: (aValue at: 'certify') asSymbol) ] ].
 	server publishState
 ]
@@ -235,7 +235,7 @@ DMGame >> proceed [
 		^ server publishState ].
 	phase = 'activities' ifTrue: [
 		self resolvePlacements.
-		self cormasModel isRound3OrLater
+		self cormasModel hasPark
 			ifTrue: [ phase := 'guard' ]
 			ifFalse: [
 				self cormasModel produce.

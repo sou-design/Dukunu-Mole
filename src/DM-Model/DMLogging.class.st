@@ -62,7 +62,7 @@ DMLogging >> isLegal [
 	| model |
 	model := plot cormasModel.
 	(model isInPark: plot) ifTrue: [ ^ model isAllowedInPark: self class ].
-	model isRound3OrLater ifFalse: [ ^ true ].
+	model hasPark ifFalse: [ ^ true ].
 	^ hasPermit
 ]
 

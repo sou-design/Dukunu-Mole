@@ -7,7 +7,7 @@ Class {
 
 { #category : 'as yet unclassified' }
 DMEcoGuide class >> canBePlacedOn: aPlot [
-	^ aPlot landCover isForest and: [ aPlot cormasModel isRound3OrLater ]
+	^ aPlot landCover isForest and: [ aPlot cormasModel hasPark ]
 ]
 
 { #category : 'as yet unclassified' }

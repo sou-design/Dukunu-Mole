@@ -67,7 +67,7 @@ DMModel >> buildRoadFrom: aCity [
 { #category : 'park' }
 DMModel >> buyPermitFor: aLoggingActivity [
 	| plot community price |
-	self isRound3OrLater ifFalse: [ ^ 'notYet' ].
+	self hasPark ifFalse: [ ^ 'notYet' ].
 	plot := aLoggingActivity plot.
 	(aLoggingActivity class canHavePermitOn: plot) ifFalse: [ ^ 'noPermitHere' ].
 	community := aLoggingActivity community.
@@ -98,7 +98,7 @@ DMModel >> certificatesOf: aCommunity [
 
 { #category : 'park' }
 DMModel >> certify: aCommunity [
-	self isRound3OrLater ifFalse: [ ^ 'notYet' ].
+	self hasPark ifFalse: [ ^ 'notYet' ].
 	self certificatesIssued >= 3 ifTrue: [ ^ 'noCertificateLeft' ].
 	aCommunity cash < 1 ifTrue: [ ^ 'notEnoughMoney' ].
 	aCommunity pay: 1.
@@ -241,7 +241,7 @@ DMModel >> huntingRollOn: aPlot [
 DMModel >> init [
 	<init>
 	activities := OrderedCollection new.
-	self resetRound3.
+	self initializePark.
 	self createGridNumberOfRows: 9 numberOfColumns: 8 neighbourhood: 6 closed: true.
 	self applyInitialBoard.
 	self createCommunities.
@@ -253,7 +253,7 @@ DMModel >> init [
 DMModel >> initialize [
 	super initialize.
 	activities := OrderedCollection new.
-	self resetRound3
+	self initializePark 
 ]
 
 { #category : 'park' }
