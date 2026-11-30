@@ -37,7 +37,7 @@ DMModel >> activityClasses [
 	^ { DMFarming. DMCocoaProduction. DMGathering. DMHunting. DMHouseholdLogging. DMCommercialLogging. DMMotoTaxiDriver. DMSkilledJob. DMEcoGuide }
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 DMModel >> applyInitialBoard [
 	| index |
 	index := 0.
@@ -48,8 +48,7 @@ DMModel >> applyInitialBoard [
 			plot := self cellAt: i at: j.
 			plot hasRoad: (self roadMatrix at: index) = 1.
 			self setCoverOf: plot index: index.
-			self setElevationOf: plot level: (self elevationMatrix at: index).
-			self setOwnerOf: plot code: (self ownerMatrix at: index) ] ]
+			self setElevationOf: plot level: (self elevationMatrix at: index) ] ]
 ]
 
 { #category : 'round 4' }
@@ -142,10 +141,12 @@ DMModel >> coverMatrix [
 	X X X X X X X X )
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 DMModel >> createCommunities [
-	#( blue green red yellow ) do: [ :c |
-		(self newEntity: DMCommunity) color: c ]
+	{ #B -> #blue. #G -> #green. #R -> #red. #Y -> #yellow } do: [ :code |
+		(self createAggregate: DMCommunity from: (self cells select: [ :plot |
+			(self ownerMatrix at: (self cells indexOf: plot)) = code key ]))
+				color: code value ]
 ]
 
 { #category : 'as yet unclassified' }
@@ -225,14 +226,14 @@ DMModel >> huntingRollOn: aPlot [
 	^ self selectRandomlyFrom: faces
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 DMModel >> init [
 	<init>
 	activities := OrderedCollection new.
 	self resetRound3.
 	self createGridNumberOfRows: 9 numberOfColumns: 8 neighbourhood: 6 closed: true.
-	self createCommunities.
 	self applyInitialBoard.
+	self createCommunities.
 	self createRoads.
 	self createFamilies
 ]
@@ -478,11 +479,8 @@ DMModel >> setElevationOf: aPlot level: aLevel [
 
 { #category : 'accessing' }
 DMModel >> setOwnerOf: aPlot code: aCode [
-	| community |
 	aCode = #N ifTrue: [ ^ self ].
-	community := self communityOfColor: (self ownerCodes at: aCode).
-	aPlot owner: community.
-	community addOwnedPlot: aPlot
+	(self communityOfColor: (self ownerCodes at: aCode)) addOwnedPlot: aPlot
 ]
 
 { #category : 'round 3' }
@@ -537,7 +535,7 @@ DMModel >> urbanise [
 	newCity := self cellAt: 7 at: 5.
 	newFarmland := self cellAt: 6 at: 4.
 	red := self communityOfColor: #red.
-	red ownedPlots remove: newCity ifAbsent: [ ].
+	red removeOwnedPlot: newCity.
 	newCity owner: #none.
 	newCity landCover: DMUrban new.
 	((self entitiesOfClass: DMRoad) select: [ :road |

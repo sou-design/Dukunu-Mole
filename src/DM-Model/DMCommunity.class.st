@@ -1,6 +1,6 @@
 Class {
 	#name : 'DMCommunity',
-	#superclass : 'CMAgent',
+	#superclass : 'CMSpatialEntityAggregate',
 	#instVars : [
 		'color',
 		'ownedPlots',
@@ -25,9 +25,9 @@ DMCommunity >> addFamily: aFamily [
 	aFamily community: self
 ]
 
-{ #category : 'initialization' }
+{ #category : 'accessing' }
 DMCommunity >> addOwnedPlot: aPlot [
-	ownedPlots add: aPlot
+	self addComponent: aPlot
 ]
 
 { #category : 'permission' }
@@ -48,6 +48,14 @@ DMCommunity >> allows: aCommunity [
 { #category : 'adding' }
 DMCommunity >> amountOf: aResource [
 	^ stock at: aResource
+]
+
+{ #category : 'accessing' }
+DMCommunity >> aspectDefault: look [
+	<aspect>
+	look
+		borderColor: self displayColor;
+		borderThickness: 0.05
 ]
 
 { #category : 'adding' }
@@ -154,7 +162,6 @@ DMCommunity >> freeFamilies [
 DMCommunity >> initialize [
 	super initialize.
 	color := #none.
-	ownedPlots := OrderedCollection new.
 	families := OrderedCollection new.
 	cash := 3.
 	debt := 0.
@@ -170,9 +177,9 @@ DMCommunity >> meetNeeds [
 	^ foodLeft = 0 and: [ woodLeft = 0 ]
 ]
 
-{ #category : 'initialization' }
+{ #category : 'accessing' }
 DMCommunity >> ownedPlots [
-	^ ownedPlots
+	^ components
 ]
 
 { #category : 'adding' }
@@ -192,6 +199,11 @@ DMCommunity >> payHealthAndEducation: anInteger [
 { #category : 'permission' }
 DMCommunity >> refuse: aCommunity [
 	allowed remove: aCommunity ifAbsent: [ ]
+]
+
+{ #category : 'accessing' }
+DMCommunity >> removeOwnedPlot: aPlot [
+	self removeComponent: aPlot
 ]
 
 { #category : 'adding' }

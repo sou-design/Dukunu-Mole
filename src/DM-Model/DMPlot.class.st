@@ -5,7 +5,6 @@ Class {
 		'elevation',
 		'hasRoad',
 		'landCover',
-		'owner',
 		'cocoaYear'
 	],
 	#category : 'DM-Model',
@@ -22,9 +21,6 @@ DMPlot >> aspectDefault: look [
 	borderColor := visible
 		ifTrue: [ CMColor gray ]
 		ifFalse: [ CMColor white ].
-	self hasOwner ifTrue: [
-		borderColor := owner displayColor.
-		borderWidth := 0.05 ].
 	(self isOnIsland and: [ self cormasModel isInPark: self ]) ifTrue: [
 		borderColor := CMColor white.
 		borderWidth := 0.08 ].
@@ -68,7 +64,7 @@ DMPlot >> elevation: anInteger [
 
 { #category : 'testing' }
 DMPlot >> hasOwner [
-	^ owner ~= #none
+	^ self owner ~= #none
 ]
 
 { #category : 'initialization' }
@@ -86,7 +82,6 @@ DMPlot >> initialize [
 	super initialize.
 	elevation := 0.
 	hasRoad := false.
-	owner := #none.
 	cocoaYear := 0.
 	self landCover: DMOutside new
 ]
@@ -112,15 +107,9 @@ DMPlot >> landCover: aLandCover [
 	aLandCover plot: self
 ]
 
-{ #category : 'initialization' }
-DMPlot >> owner [
-	^ owner
-]
-
 { #category : 'accessing' }
-DMPlot >> owner: anObject [
-
-	owner := anObject
+DMPlot >> owner [
+	^ self aggregates detect: [ :each | each class = DMCommunity ] ifNone: [ #none ]
 ]
 
 { #category : 'as yet unclassified' }
