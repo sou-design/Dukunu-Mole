@@ -517,18 +517,16 @@ DMModel >> updateForests [
 ]
 
 { #category : 'urbanisation' }
-DMModel >> urbanise [ 
+DMModel >> urbanise [
 	| newCity newFarmland red |
 	newCity := self cellAt: 7 at: 5.
 	newFarmland := self cellAt: 6 at: 4.
 	red := self communityOfColor: #red.
 	red removeOwnedPlot: newCity.
-	newCity owner: #none.
 	newCity landCover: DMUrban new.
 	((self entitiesOfClass: DMRoad) select: [ :road |
 		road from landCover class = DMUrban and: [ road to landCover class = DMUrban ] ])
 			do: [ :road | road delete ].
-	newFarmland owner: red.
 	red addOwnedPlot: newFarmland.
 	self buildRoadFrom: newCity
 ]
