@@ -280,43 +280,9 @@ DMGame >> report: animals huntedOn: aPlotId for: aCommunity [
 			yourself))
 ]
 
-{ #category : 'initialization' }
-DMGame >> resolveMarket: anActions [
-	| model ordersByTeam |
-	model := self cormasModel.
-	ordersByTeam := Dictionary new.
-	anActions do: [ :action | ordersByTeam at: (self communityOfRole: action role) put: action value ].
-	server playingCommunities asSet do: [ :community |
-		| order foodShort woodShort loan needsMet |
-		order := ordersByTeam at: community ifAbsent: [ Dictionary new ].
-		(order at: 'sell' ifAbsent: [ Dictionary new ]) keysAndValuesDo: [ :resource :n |
-			(model sellPrices includesKey: resource asSymbol) ifTrue: [ community sell: n of: resource asSymbol ] ].
-		community sell: (community amountOf: #cocoa) of: #cocoa.
-		(order at: 'buy' ifAbsent: [ Dictionary new ]) keysAndValuesDo: [ :resource :n |
-			(model buyPrices includesKey: resource asSymbol) ifTrue: [ community buy: n of: resource asSymbol ] ].
-		foodShort := community foodNeed - community foodAvailable max: 0.
-		woodShort := community woodNeed - community woodAvailable max: 0.
-		loan := foodShort * (model buyPrices at: #chicken)
-			+ (woodShort * (model buyPrices at: #importedWood)) > community cash.
-		loan ifTrue: [ community takeLoan ].
-		community buy: foodShort of: #chicken.
-		community buy: woodShort of: #importedWood.
-		needsMet := community meetNeeds.
-		(self reportOf: community)
-			at: 'loan' put: loan;
-			at: 'needsMet' put: needsMet;
-			at: 'health' put: (needsMet
-				ifTrue: [ community payHealthAndEducation: (order at: 'health' ifAbsent: [ 0 ]) ]
-				ifFalse: [ 0 ]) ]
-]
-
 { #category : 'as yet unclassified' }
-DMGame >> resolvePlacements: anActions [
-	| model cards |
-	model := self cormasModel.
-	cards := OrderedCollection new.
-	anActions do: [ :action |
-		action value do: [ :card | cards add: (self communityOfRole: action role) -> card ] ].
+DMGame >> reportOf: aCommunity [
+	^ self resultsOf: aCommunity
 ]
 
 { #category : 'instance creation' }

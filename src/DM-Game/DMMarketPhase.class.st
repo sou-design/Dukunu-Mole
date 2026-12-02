@@ -7,11 +7,6 @@ Class {
 }
 
 { #category : 'accessing' }
-DMMarketPhase >> accepts: aValue from: aPlayer [
-	^ aValue includesKey: 'park'
-]
-
-{ #category : 'accessing' }
 DMMarketPhase >> isPublic [
 	^ true
 ]
@@ -62,18 +57,10 @@ DMMarketPhase >> resolve [
 
 { #category : 'accessing' }
 DMMarketPhase >> roles [
-	^ { DMParkManagerRole }
+	^ DMCommunityRole subclasses
 ]
 
 { #category : 'accessing' }
 DMMarketPhase >> start [
 	game cormasModel produce
-]
-
-{ #category : 'accessing' }
-DMMarketPhase >> submit: aValue from: aPlayer [
-	| result |
-	result := super submit: aValue from: aPlayer.
-	result = 'ok' ifTrue: [ game createParkFrom: aValue ].
-	^ result
 ]
