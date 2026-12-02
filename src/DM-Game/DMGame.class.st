@@ -2,25 +2,20 @@ Class {
 	#name : 'DMGame',
 	#superclass : 'CMGame',
 	#instVars : [
-		'phase',
-		'placements',
-		'orders',
-		'reports',
-		'runnerPresenter',
-		'guardChoice'
+		'runnerPresenter'
 	],
 	#category : 'DM-Game',
 	#package : 'DM-Game'
 }
 
-{ #category : 'round 3' }
-DMGame >> applyGuard [
+{ #category : 'as yet unclassified' }
+DMGame >> applyGuard: aChoice [
 	| model |
 	model := self cormasModel.
-	guardChoice isEmpty ifTrue: [ ^ self ].
+	aChoice isEmpty ifTrue: [ ^ self ].
 	(model
-		inspect: (model cellAt: (guardChoice at: 'guard'))
-		fine: (guardChoice at: 'fine' ifAbsent: [ 0 ])) = 'ok' ifFalse: [ ^ self ].
+		inspect: (model cellAt: (aChoice at: 'guard'))
+		fine: (aChoice at: 'fine' ifAbsent: [ 0 ])) = 'ok' ifFalse: [ ^ self ].
 	(model inspection at: 'legal') ifTrue: [ ^ self ].
 	(self reportOf: (model communityOfColor: (model inspection at: 'team')))
 		at: 'controlled' put: true
@@ -29,6 +24,11 @@ DMGame >> applyGuard [
 { #category : 'instance creation' }
 DMGame >> availableRoles [
 	^ super availableRoles reject: [ :each | each = DMCommunityRole ]
+]
+
+{ #category : 'testing' }
+DMGame >> canCertify [
+	^ self cormasModel hasPark and: [ #( 'park' 'activities' ) includes: self phase ]
 ]
 
 { #category : 'as yet unclassified' }
@@ -79,8 +79,21 @@ DMGame >> cellStates [
 ]
 
 { #category : 'testing' }
+DMGame >> certify: aValue [
+	| model |
+	model := self cormasModel.
+	self canCertify ifFalse: [ ^ self ].
+	model certify: (model communityOfColor: (aValue at: 'certify') asSymbol)
+]
+
+{ #category : 'as yet unclassified' }
 DMGame >> communityOf: aClient [
-	^ self cormasModel communityOfColor: aClient role communityColor
+	^ self communityOfRole: aClient role
+]
+
+{ #category : 'as yet unclassified' }
+DMGame >> communityOfRole: aRole [
+	^ self cormasModel communityOfColor: aRole communityColor
 ]
 
 { #category : 'as yet unclassified' }
@@ -94,7 +107,7 @@ DMGame >> communityState: aCommunity [
 		at: 'stock' put: aCommunity stock;
 		at: 'foodNeed' put: aCommunity foodNeed;
 		at: 'woodNeed' put: aCommunity woodNeed;
-		at: 'report' put: (self reportOf: aCommunity);
+		at: 'report' put: (self shownReportOf: aCommunity);
 		at: 'allowed' put: (aCommunity allowed collect: [ :c | c color ]) asArray;
 		yourself
 ]
@@ -115,11 +128,6 @@ DMGame >> createParkFrom: aDictionary [
 { #category : 'initialization' }
 DMGame >> initialize [
 	super initialize.
-	phase := 'lobby'.
-	placements := OrderedDictionary new.
-	orders := Dictionary new.
-	reports := Dictionary new.
-	guardChoice := Dictionary new.
 	server := DMGameServer new.
 	server game: self
 ]
@@ -135,17 +143,20 @@ DMGame >> maxRounds [
 ]
 
 { #category : 'as yet unclassified' }
-DMGame >> optionsFor: aCommunity [
-	| model options taken |
+DMGame >> numberOfRounds [
+	^ self maxRounds
+]
+
+{ #category : 'as yet unclassified' }
+DMGame >> optionsFor: aClient [
+	| model options community taken |
 	model := self cormasModel.
 	options := OrderedCollection new.
-	taken := (self plannedState reject: [ :card |
-		(card at: 'team') = aCommunity color
-			or: [ (model activityClasses detect: [ :class | class code = (card at: 'code') ]) sharesPlot ] ])
-		collect: [ :card | card at: 'plot' ].
+	community := self communityOf: aClient.
+	taken := self currentRound currentPhase plotsTakenByOthersThan: aClient.
 	model cells doWithIndex: [ :plot :index |
 		model activityClasses do: [ :class |
-			((model reasonAgainst: class on: plot for: aCommunity) = 'ok'
+			((model reasonAgainst: class on: plot for: community) = 'ok'
 				and: [ class sharesPlot or: [ (taken includes: index) not ] ]) ifTrue: [
 				| option |
 				option := Dictionary new
@@ -163,12 +174,8 @@ DMGame >> optionsFor: aCommunity [
 
 { #category : 'as yet unclassified' }
 DMGame >> ordersState [
-	phase = 'market' ifFalse: [ ^ #() ].
-	^ (orders associations collect: [ :each |
-		Dictionary new
-			at: 'team' put: each key color;
-			at: 'order' put: each value;
-			yourself ]) asArray
+	self phase = 'market' ifFalse: [ ^ #() ].
+	^ self currentRound currentPhase orders
 ]
 
 { #category : 'round 3' }
@@ -181,8 +188,8 @@ DMGame >> parkManagerState [
 	| model |
 	model := self cormasModel.
 	^ Dictionary new
-		at: 'canCreatePark' put: phase = 'park';
-		at: 'canCertify' put: (model hasPark and: [ #( 'park' 'activities' ) includes: phase ]);
+		at: 'canCreatePark' put: self phase = 'park';
+		at: 'canCertify' put: self canCertify;
 		at: 'caught' put: self caught;
 		at: 'forbidden' put: ((self parkActivityClasses reject: [ :class | model isAllowedInPark: class ])
 			collect: [ :class | class code ]) asArray;
@@ -195,18 +202,6 @@ DMGame >> parkManagerState [
 				at: 'certificates' put: (model certificatesOf: c);
 				yourself ]) asArray;
 		yourself
-]
-
-{ #category : 'round 3' }
-DMGame >> parkManagerSubmit: aValue [
-	| model |
-	model := self cormasModel.
-	(phase = 'park' and: [ aValue includesKey: 'park' ]) ifTrue: [ self createParkFrom: aValue ].
-	(phase = 'guard' and: [ aValue includesKey: 'guard' ]) ifTrue: [ guardChoice := aValue ].
-	(aValue includesKey: 'certify') ifTrue: [
-		(model hasPark and: [ #( 'park' 'activities' ) includes: phase ]) ifTrue: [
-			model certify: (model communityOfColor: (aValue at: 'certify') asSymbol) ] ].
-	server publishState
 ]
 
 { #category : 'activities' }
@@ -223,7 +218,21 @@ DMGame >> permission: aDictionary from: aClient [
 
 { #category : 'instance creation' }
 DMGame >> phase [
-	^ phase
+	^ self phaseName
+]
+
+{ #category : 'as yet unclassified' }
+DMGame >> phasesForRound: aNumber [
+	| phases |
+	phases := OrderedCollection new.
+	phases add: (DMReadyPhase of: self).
+	aNumber = 3 ifTrue: [ phases add: (DMParkPhase of: self) ].
+	phases add: (DMActivitiesPhase of: self).
+	aNumber >= 3 ifTrue: [ phases add: (DMGuardPhase of: self) ].
+	phases
+		add: (DMMarketPhase of: self);
+		add: (DMResultsPhase of: self).
+	^ phases
 ]
 
 { #category : 'activities' }
@@ -241,46 +250,14 @@ DMGame >> place: anActivityClass card: aCard for: aCommunity [
 
 { #category : 'as yet unclassified' }
 DMGame >> plannedState [
-	phase = 'activities' ifFalse: [ ^ #() ].
-	^ (placements associations flatCollect: [ :each |
-		each value collect: [ :card |
-			Dictionary new
-				at: 'team' put: each key color;
-				at: 'plot' put: (card at: 'plot');
-				at: 'code' put: (card at: 'code');
-				yourself ] ]) asArray
+	self phase = 'activities' ifFalse: [ ^ #() ].
+	^ self currentRound currentPhase planned
 ]
 
 { #category : 'stepping ' }
 DMGame >> proceed [
-	phase = 'ready' ifTrue: [
-		self startRound.
-		phase := self round = 3 ifTrue: [ 'park' ] ifFalse: [ 'activities' ].
-		^ server publishState ].
-	phase = 'park' ifTrue: [
-		phase := 'activities'.
-		^ server publishState ].
-	phase = 'activities' ifTrue: [
-		self resolvePlacements.
-		self cormasModel hasPark
-			ifTrue: [ phase := 'guard' ]
-			ifFalse: [
-				self cormasModel produce.
-				phase := 'market' ].
-		^ server publishState ].
-	phase = 'guard' ifTrue: [
-		self applyGuard.
-		self cormasModel produce.
-		phase := 'market'.
-		^ server publishState ].
-	phase = 'market' ifTrue: [
-		self resolveMarket.
-		phase := 'results'.
-		^ server publishState ].
-	phase = 'results' ifTrue: [
-		self runStep.
-		phase := self currentTimeStep >= self maxRounds ifTrue: [ 'ended' ] ifFalse: [ 'ready' ].
-		^ server publishState ]
+	super proceed.
+	server publishState
 ]
 
 { #category : 'ui' }
@@ -303,18 +280,15 @@ DMGame >> report: animals huntedOn: aPlotId for: aCommunity [
 			yourself))
 ]
 
-{ #category : 'as yet unclassified' }
-DMGame >> reportOf: aCommunity [
-	^ reports at: aCommunity ifAbsentPut: [ Dictionary new ]
-]
-
 { #category : 'initialization' }
-DMGame >> resolveMarket [
-	| model |
+DMGame >> resolveMarket: anActions [
+	| model ordersByTeam |
 	model := self cormasModel.
+	ordersByTeam := Dictionary new.
+	anActions do: [ :action | ordersByTeam at: (self communityOfRole: action role) put: action value ].
 	server playingCommunities asSet do: [ :community |
 		| order foodShort woodShort loan needsMet |
-		order := orders at: community ifAbsent: [ Dictionary new ].
+		order := ordersByTeam at: community ifAbsent: [ Dictionary new ].
 		(order at: 'sell' ifAbsent: [ Dictionary new ]) keysAndValuesDo: [ :resource :n |
 			(model sellPrices includesKey: resource asSymbol) ifTrue: [ community sell: n of: resource asSymbol ] ].
 		community sell: (community amountOf: #cocoa) of: #cocoa.
@@ -336,19 +310,13 @@ DMGame >> resolveMarket [
 				ifFalse: [ 0 ]) ]
 ]
 
-{ #category : 'initialization' }
-DMGame >> resolvePlacements [
+{ #category : 'as yet unclassified' }
+DMGame >> resolvePlacements: anActions [
 	| model cards |
 	model := self cormasModel.
 	cards := OrderedCollection new.
-	placements keysAndValuesDo: [ :community :list |
-		list do: [ :card | cards add: community -> card ] ].
-	cards := (cards select: [ :each | (each value at: 'code') = 'skilledJob' ]) shuffled
-		, (cards reject: [ :each | (each value at: 'code') = 'skilledJob' ]).
-	cards do: [ :each |
-		model activityClasses
-			detect: [ :class | class code = (each value at: 'code') ]
-			ifFound: [ :class | self place: class card: each value for: each key ] ]
+	anActions do: [ :action |
+		action value do: [ :card | cards add: (self communityOfRole: action role) -> card ] ].
 ]
 
 { #category : 'instance creation' }
@@ -369,16 +337,26 @@ DMGame >> runnerPresenter: aPresenter [
 ]
 
 { #category : 'as yet unclassified' }
-DMGame >> sentBy: aCommunity [
-	phase = 'activities' ifTrue: [ ^ placements at: aCommunity ifAbsent: [ #() ] ].
-	phase = 'market' ifTrue: [ ^ orders at: aCommunity ifAbsent: [ Dictionary new ] ].
+DMGame >> sentBy: aClient [
+	self phase = 'activities' ifTrue: [ ^ self currentRound currentPhase valueOf: aClient role ifNone: [ #() ] ].
+	self phase = 'market' ifTrue: [ ^ self currentRound currentPhase valueOf: aClient role ifNone: [ Dictionary new ] ].
 	^ #()
+]
+
+{ #category : 'as yet unclassified' }
+DMGame >> shownReportOf: aCommunity [
+	| round |
+	self isInLobby ifTrue: [ ^ Dictionary new ].
+	round := (self phase = 'ready' and: [ self history size > 1 ])
+		ifTrue: [ self history at: self history size - 1 ]
+		ifFalse: [ self currentRound ].
+	^ round resultsOf: aCommunity
 ]
 
 { #category : 'initialization' }
 DMGame >> startGame [
 	super startGame.
-	phase := 'ready'.
+	self startRounds.
 	server publishState
 ]
 
@@ -394,10 +372,7 @@ DMGame >> startRound [
 	model welcomeTourists: model guided + 1.
 	model urbanise ].
 	model clearInspection.
-	placements := OrderedDictionary new.
-	orders := Dictionary new.
-	reports := Dictionary new.
-	guardChoice := Dictionary new
+
 ]
 
 { #category : 'initialization' }
@@ -406,7 +381,7 @@ DMGame >> stateFor: aClient [
 	model := self cormasModel.
 	state := Dictionary new
 		at: 'type' put: 'state';
-		at: 'phase' put: phase;
+		at: 'phase' put: self phase;
 		at: 'round' put: (self round min: self maxRounds);
 		at: 'maxRounds' put: self maxRounds;
 		at: 'prices' put: model sellPrices;
@@ -422,8 +397,8 @@ DMGame >> stateFor: aClient [
 		community := self communityOf: aClient.
 		state
 			at: 'community' put: (self communityState: community);
-			at: 'options' put: (phase = 'activities' ifTrue: [ self optionsFor: community ] ifFalse: [ #() ]);
-			at: 'sent' put: (self sentBy: community) ].
+			at: 'options' put: (self phase = 'activities' ifTrue: [self optionsFor: aClient] ifFalse: [ #() ]);
+			at: 'sent' put: (self sentBy: aClient) ].
 	aClient role = DMParkManagerRole ifTrue: [
 		state at: 'parkManager' put: self parkManagerState ].
 	aClient role = DMGameMasterRole ifTrue: [
@@ -433,25 +408,8 @@ DMGame >> stateFor: aClient [
 
 { #category : 'initialization' }
 DMGame >> submit: aValue from: aClient [
-	| model community taken refused |
-	aClient role = DMParkManagerRole ifTrue: [ ^ self parkManagerSubmit: aValue ].
-	(self isCommunityClient: aClient) ifFalse: [ ^ self ].
-	model := self cormasModel.
-	community := self communityOf: aClient.
-	phase = 'activities' ifTrue: [
-		taken := (self plannedState reject: [ :card |
-			(card at: 'team') = community color
-				or: [ (model activityClasses detect: [ :class | class code = (card at: 'code') ]) sharesPlot ] ])
-			collect: [ :card | card at: 'plot' ].
-		refused := aValue select: [ :card |
-			(taken includes: (card at: 'plot'))
-				and: [ (model activityClasses detect: [ :class | class code = (card at: 'code') ]) sharesPlot not ] ].
-		placements at: community put: (aValue reject: [ :card | refused includes: card ]) asArray.
-		refused ifNotEmpty: [
-			aClient sendMessage: (Dictionary new
-				at: 'type' put: 'taken';
-				at: 'cards' put: refused asArray;
-				yourself) ] ].
-	phase = 'market' ifTrue: [ orders at: community put: aValue ].
+	(aClient role = DMParkManagerRole and: [ aValue includesKey: 'certify' ])
+		ifTrue: [ self certify: aValue ]
+		ifFalse: [ super submit: aValue from: aClient ].
 	server publishState
 ]
