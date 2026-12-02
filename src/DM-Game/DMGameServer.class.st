@@ -36,6 +36,11 @@ DMGameServer >> game: aGame [
 ]
 
 { #category : 'as yet unclassified' }
+DMGameServer >> gameMasterPage [
+	^ self class web: 'gm.html'
+]
+
+{ #category : 'as yet unclassified' }
 DMGameServer >> handleData: aDictionary forClient: aClient [
 	| type |
 	type := aDictionary at: 'type'.
@@ -127,8 +132,9 @@ DMGameServer >> startOn: aPortNumber [
 	dispatcher := ZnDispatcherDelegate new.
 	wsDelegate := ZnWebSocketDelegate map: '/' to: [ :ws | self handleWebSocket: ws ].
 	dispatcher map: '/ws' to: [ :request :response | wsDelegate handleRequest: request ].
+	self mapSharedFilesOn: dispatcher.
 	#( '/' 'index.html' '/gm' 'gm.html' '/app.js' 'app.js' '/gm.js' 'gm.js'
-	   '/board.js' 'board.js' '/style.css' 'style.css' '/qrcode.js' 'qrcode.js' ) pairsDo: [ :path :file |
+	   '/board.js' 'board.js' '/style.css' 'style.css' ) pairsDo: [ :path :file |
 		dispatcher map: path to: [ :request :response |
 			response entity: (ZnEntity
 				with: (self class web: file)
