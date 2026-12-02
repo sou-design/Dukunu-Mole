@@ -11,6 +11,7 @@ const PHASES = {
   ended: "Game over"
 };
 const ACTIVITY_LETTERS = { farming: "F", gathering: "G", hunting: "H", cocoa: "C", householdWood: "W", commercialWood: "L", motoTaxi: "M", skilledJob: "J", ecoGuide: "E" };
+const ACTIVITY_NAMES = { farming: "Farming", gathering: "Gathering", hunting: "Hunting", cocoa: "Cocoa", householdWood: "Household wood", commercialWood: "Commercial wood", motoTaxi: "Moto-taxi", skilledJob: "Skilled job", ecoGuide: "Eco-guide" };
 const COVER_NAMES = { F: "Farmland", U: "Town", P: "Primary forest", S: "Secondary forest" };
 const RESOURCE_NAMES = {
   vegetables: "Vegetables", gathering: "Gathering", hunting: "Game meat", cocoa: "Cocoa",
@@ -104,6 +105,11 @@ function drawBoard(container, cells, options = {}) {
     (c.ecoGuides || []).forEach((team, i) => {
       svg("circle", { cx: x + 14 - i * 10, cy: y + 12, r: 6, fill: teamColor(team), stroke: "#fff", "stroke-width": 1.5 }, g);
       svg("text", { x: x + 14 - i * 10, y: y + 15, class: "badge small" }, g).textContent = "E";
+    });
+    (options.planned || []).filter(p => p.plot === c.id).forEach((p, i) => {
+      const px = x - 14 + i * 10;
+      svg("circle", { cx: px, cy: y - 14, r: 7, fill: teamColor(p.team), stroke: "#fff", "stroke-width": 1.5, "stroke-dasharray": "2 1.5", opacity: 0.9 }, g);
+      svg("text", { x: px, y: y - 11, class: "badge small" }, g).textContent = ACTIVITY_LETTERS[p.code] || "?";
     });
     if (options.marks && options.marks[c.id]) {
       svg("circle", { cx: x, cy: y, r: 10, fill: "#fff", stroke: "#000", "stroke-width": 2 }, g);

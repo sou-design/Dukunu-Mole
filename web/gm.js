@@ -56,7 +56,7 @@ function renderGame(s) {
     + (s.inspection && s.inspection.team ? ` · Guard on plot ${s.inspection.plot}: ${s.inspection.team} ${s.inspection.legal ? "legal" : `caught, fine ${s.inspection.fine}`}` : "");
   byId("proceed").classList.toggle("hidden", !NEXT[s.phase]);
   byId("proceed").textContent = NEXT[s.phase] || "";
-  drawBoard(byId("boardBox"), s.board);
+  drawBoard(byId("boardBox"), s.board, { planned: s.planned || [] });
   byId("teams").innerHTML = "<tr><th>Team</th><th>Families</th><th>Cash</th><th>Debt</th><th>Educated</th></tr>" +
     (s.teams || []).map(t => `<tr><td style="color:${teamColor(t.color)}"><b>${t.color}</b></td>
       <td>${t.families}</td><td>${t.cash}</td><td>${t.debt}</td><td>${t.educated}</td></tr>`).join("");

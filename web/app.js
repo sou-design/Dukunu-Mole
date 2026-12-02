@@ -6,15 +6,16 @@ let selectedPlot = 0;
 let lastPhase = "";
 let chosen = [];
 let sell = {};
+let marketTouched = false;
 
 const FOOD = ["chicken", "gathering", "hunting", "vegetables"];
 const WOOD = ["householdWood", "importedWood", "lowWood", "highWood"];
 const HELP = {
   ready: "The game master will start the round.",
   park: "The park manager is creating the park. Wait.",
-  activities: "Tap a plot, choose an activity for one family, then send your cards.",
+  activities: "Tap a plot and choose an activity for one family. Everyone sees your cards as you place them.",
   guard: "The forest guard is checking. Wait.",
-  market: "Choose what you sell, what you buy and how many families get health and education, then send.",
+  market: "Choose what you sell, what you buy and how many families get health and education. Everyone sees your choices.",
   results: "Here is what happened this decade.",
   ended: "The game is over."
 };
@@ -44,6 +45,12 @@ function onMessage(m) {
     try { localStorage.removeItem("dm.name"); } catch (e) {}
     show("This name is already used by another phone.", "error");
   }
+  if (m.type === "taken") {
+    cart = cart.filter(c => !m.cards.some(t => t.plot === c.plot && t.code === c.code));
+    sent = JSON.stringify(cardsToSend());
+    show("Another team took this plot first.", "error");
+    if (state) refresh();
+  }
   if (m.type === "state") onState(m);
 }
 
@@ -72,7 +79,7 @@ function restoreSentChoices(s) {
 function onState(s) {
   state = s;
   if (s.phase !== lastPhase) {
-    cart = []; chosen = []; sell = {}; sent = ""; selectedPlot = 0; lastPhase = s.phase; show("");
+    cart = []; chosen = []; sell = {}; sent = ""; marketTouched = false; selectedPlot = 0; lastPhase = s.phase; show("");
     restoreSentChoices(s);
   }
   const team = s.community;
@@ -108,8 +115,10 @@ function renderCounters() {
 function renderBoard() {
   const marks = {};
   cart.forEach(c => marks[c.plot] = ACTIVITY_LETTERS[c.code]);
+  const mine = state.community ? state.community.color : "";
   drawBoard(byId("boardBox"), state.board, {
     marks,
+    planned: (state.planned || []).filter(p => p.team !== mine),
     selectable: new Set((state.options || []).map(o => o.plot).concat(cart.map(c => c.plot))),
     selected: selectedPlot,
     onClick: c => { selectedPlot = c.id; refresh(); }
@@ -125,10 +134,14 @@ function renderPanel() {
   else panel.innerHTML = `<p class="help">${HELP[state.phase] || "Wait for the game master."}</p>`;
 }
 
-function sendBar(label, value) {
-  const changed = JSON.stringify(value) !== sent;
-  return `<div class="sendbar"><span class="${changed ? "todo" : "done"}">${changed ? "Not sent yet" : "Sent ✓"}</span>
-    <button id="send" class="primary" ${changed ? "" : "disabled"}>${label}</button></div>`;
+function share(value) {
+  if (JSON.stringify(value) === sent) return;
+  sent = JSON.stringify(value);
+  send({ type: "submit", value });
+}
+
+function sharedBar() {
+  return `<div class="sendbar"><span class="done">Shared live with everyone ✓</span></div>`;
 }
 
 function cardsToSend() {
@@ -172,11 +185,12 @@ function renderActivities(panel) {
   html += `<h2>Your cards (${cart.length})</h2>` + (cart.length
     ? "<ul class='cart'>" + cart.map((c, i) => `<li>${c.label} · plot ${c.plot} · ${price(c.cost)} <button data-remove="${i}">✕</button></li>`).join("") + "</ul>"
     : "<p>No card yet.</p>");
-  html += sendBar("Send my cards", cardsToSend());
+  html += sharedBar();
+  html += othersCardsHtml();
   html += permissionsHtml();
   panel.innerHTML = html;
-  const add = card => { cart.push(card); refresh(); };
-  panel.querySelectorAll("[data-remove]").forEach(b => b.onclick = () => { cart.splice(+b.dataset.remove, 1); refresh(); });
+  const add = card => { cart.push(card); share(cardsToSend()); refresh(); };
+  panel.querySelectorAll("[data-remove]").forEach(b => b.onclick = () => { cart.splice(+b.dataset.remove, 1); share(cardsToSend()); refresh(); });
   panel.querySelectorAll("[data-code]").forEach(b => b.onclick = () => {
     const card = Object.assign({}, here.find(o => o.code === b.dataset.code), { permit: false });
     if (b.dataset.permit) { card.permit = true; card.cost += +b.dataset.permit; card.label += " (permit)"; }
@@ -190,12 +204,24 @@ function renderActivities(panel) {
     card.label = "Hunting (random)";
     add(card);
   });
-  byId("send").onclick = () => {
-    send({ type: "submit", value: cardsToSend() });
-    sent = JSON.stringify(cardsToSend());
-    show("Sent. You can still change and send again until the game master closes the turn.", "ok");
-    refresh();
-  };
+}
+
+function othersCardsHtml() {
+  const mine = state.community.color;
+  const others = (state.planned || []).filter(p => p.team !== mine);
+  if (!others.length) return "<h2>Other teams</h2><p>No card yet.</p>";
+  return "<h2>Other teams</h2><ul class='cart'>" + others.map(p =>
+    `<li><b style="color:${teamColor(p.team)}">${p.team}</b> · ${ACTIVITY_NAMES[p.code] || p.code} · plot ${p.plot}</li>`).join("") + "</ul>";
+}
+
+function othersOrdersHtml() {
+  const mine = state.community.color;
+  const others = (state.orders || []).filter(o => o.team !== mine);
+  if (!others.length) return "<h2>Other teams</h2><p>No choice yet.</p>";
+  const list = items => Object.entries(items || {}).filter(([, n]) => n > 0)
+    .map(([k, n]) => `${n} ${RESOURCE_NAMES[k] || k}`).join(", ") || "nothing";
+  return "<h2>Other teams</h2>" + others.map(o =>
+    `<p><b style="color:${teamColor(o.team)}">${o.team}</b> · sells ${list(o.order.sell)} · buys ${list(o.order.buy)} · health ${o.order.health || 0}</p>`).join("");
 }
 
 function variants(o, plot) {
@@ -255,17 +281,14 @@ function renderMarket(panel) {
       ${stepper("buy" + k, (sell["buy" + k] || 0) + Math.floor(cash / state.buyPrices[k]))}</div>`).join("")}
     <h2>Health and education</h2>
     <div class="row"><span>Families <small>1 dobra each, only if the needs are met</small></span>${stepper("health", t.families)}</div>
-    ${sendBar("Send my choices", value)}`;
+    ${sharedBar()}
+    ${othersOrdersHtml()}`;
   panel.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
     sell[b.dataset.step] = (sell[b.dataset.step] || 0) + +b.dataset.by;
+    marketTouched = true;
     renderMarket(panel);
   });
-  byId("send").onclick = () => {
-    send({ type: "submit", value });
-    sent = JSON.stringify(value);
-    show("Sent. You can still change and send again until the game master closes the market.", "ok");
-    renderMarket(panel);
-  };
+  if (marketTouched) share(value);
 }
 
 function renderResults(panel) {
