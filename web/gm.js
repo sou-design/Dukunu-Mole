@@ -15,21 +15,13 @@ showJoinUrl(location.origin + "/");
 
 function onMessage(m) {
   if (m.type === "registered") send({ type: "gmLogin" });
-  if (m.type === "join" && m.addresses.length) showJoinUrl(`http://${m.addresses[0]}:${m.port}/`);
+  if (m.type === "join") showJoinUrl(CormasJoin.url(m.addresses, m.port));
   if (m.type === "lobby") renderLobby(m);
   if (m.type === "state") renderGame(m);
 }
 
 function showJoinUrl(url) {
-  byId("joinUrl").textContent = url;
-  try {
-    const qr = qrcode(0, "M");
-    qr.addData(url);
-    qr.make();
-    byId("joinQr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-  } catch (e) {
-    byId("joinQr").textContent = "No QR code: web/qrcode.js is missing.";
-  }
+  CormasJoin.show(byId("joinQr"), byId("joinUrl"), url);
 }
 
 let lastLobby = "";

@@ -21,15 +21,16 @@
     <section id="lobbyBox" class="card">
       <div id="joinQr" class="qr"></div>
       <p>Players scan the code or open <b id="joinUrl"></b>. Their phone must be on the same Wi-Fi.</p>
-      <p>In round 2, choose one player as ParkManager.</p>
-      <table id="players"></table>
+      <p class="gm-control">In round 2, choose one player as ParkManager.</p>
+      <table id="players" class="gm-control"></table>
       <button id="start" class="primary">Start the game</button>
     </section>
     <section class="card"><table id="teams"></table></section>
   </div>
   <section id="boardBox" class="card"></section>
 </main>
-<script src="/qrcode.js"></script>
+<script src="/cormas/qrcode.js"></script>
+<script src="/cormas/join.js"></script>
 <script src="/board.js"></script>
 <script src="/gm.js"></script>
 </body>
