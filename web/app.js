@@ -41,6 +41,10 @@ byId("login").addEventListener("submit", ev => {
 try { const saved = localStorage.getItem("dm.name"); if (saved) join(saved); } catch (e) {}
 
 function onMessage(m) {
+  if (m.type === "closed") {
+    try { localStorage.removeItem("dm.name"); } catch (e) {}
+    location.reload();
+  }
   if (m.type === "rejected") {
     try { localStorage.removeItem("dm.name"); } catch (e) {}
     show("This name is already used by another phone.", "error");

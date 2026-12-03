@@ -137,7 +137,7 @@ function connectToGame(name, onMessage, onStatus) {
     socket.addEventListener("message", ev => {
       let m;
       try { m = JSON.parse(ev.data); if (typeof m === "string") m = JSON.parse(m); } catch (e) { return; }
-      if (m.type === "rejected" || m.type === "replaced") stopped = true;
+      if (m.type === "rejected" || m.type === "replaced" || m.type === "closed") stopped = true;
       onMessage(m);
     });
     socket.addEventListener("close", () => {
