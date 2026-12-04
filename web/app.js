@@ -40,21 +40,34 @@ byId("login").addEventListener("submit", ev => {
 });
 
 let wantRules = false;
+let newsRound = 0;
 const slides = byId("slides");
 let dots = [];
 function slideIndex() { return Math.round(slides.scrollLeft / slides.clientWidth); }
 function updateDots() {
   const i = slideIndex();
   dots.forEach((d, k) => d.classList.toggle("on", k === i));
-  byId("rulesNext").textContent = i < dots.length - 1 ? "Next" : "Start playing";
+  byId("rulesNext").textContent = i < dots.length - 1 ? "Next" : (slides.dataset.news ? "Got it" : "Start playing");
   byId("rulesBack").style.visibility = i === 0 ? "hidden" : "visible";
 }
 function showRules() {
   const round = (state && state.round) || 1;
-  slides.querySelectorAll(".slide").forEach(e => e.classList.toggle("hidden", +(e.dataset.from || 1) > round));
+  slides.dataset.news = "";
+  slides.querySelectorAll(".slide").forEach(e => e.classList.toggle("hidden", e.id === "newsSlide" || +(e.dataset.from || 1) > round));
   slides.querySelectorAll(".slide [data-from]").forEach(e => e.classList.toggle("hidden", +e.dataset.from > round || +(e.dataset.until || 9) < round));
   const count = slides.querySelectorAll(".slide:not(.hidden)").length;
   byId("dots").innerHTML = "<i></i>".repeat(count);
+  dots = [...byId("dots").querySelectorAll("i")];
+  byId("rules").classList.remove("hidden");
+  slides.scrollLeft = 0;
+  updateDots();
+}
+function showNews(round) {
+  slides.dataset.news = "1";
+  slides.querySelectorAll(".slide").forEach(e => e.classList.toggle("hidden", e.id !== "newsSlide"));
+  byId("newsSlide").innerHTML = `<span class="news-tag">New this round</span><h3>Round ${round}</h3>`
+    + `<ul class="park">${NEWS[round].map(n => `<li>${n}</li>`).join("")}</ul>`;
+  byId("dots").innerHTML = "<i></i>";
   dots = [...byId("dots").querySelectorAll("i")];
   byId("rules").classList.remove("hidden");
   slides.scrollLeft = 0;
@@ -111,7 +124,8 @@ function restoreSentChoices(s) {
 
 function onState(s) {
   state = s;
-  if (wantRules) { wantRules = false; showRules(); }
+  if (wantRules) { wantRules = false; newsRound = s.round; showRules(); }
+  if (s.phase === "activities" && NEWS[s.round] && s.round !== newsRound) { newsRound = s.round; showNews(s.round); }
   if (s.phase !== lastPhase) {
     cart = []; chosen = []; sell = {}; sent = ""; marketTouched = false; selectedPlot = 0; lastPhase = s.phase; show("");
     restoreSentChoices(s);
@@ -168,9 +182,6 @@ function renderPanel() {
   else panel.innerHTML = `<p class="help">${HELP[state.phase] || "Wait for the game master."}</p>`;
 }
 
-function newsHtml() {
-  return NEWS[state.round] ? `<h2>New this round</h2><ul class="park">${NEWS[state.round].map(n => `<li>${n}</li>`).join("")}</ul>` : "";
-}
 
 const NEWS = {
   2: [
@@ -222,7 +233,7 @@ function renderActivities(panel) {
   const why = cost => familiesLeft() === 0 ? "no family left" : `needs ${price(cost)}`;
   const button = (attrs, label, cost) => `<button class="option" ${attrs} ${can(cost) ? "" : "disabled"}>
     <span>${label}</span><small>${can(cost) ? price(cost) : why(cost)}</small></button>`;
-  let html = newsHtml() + `<p class="help">${HELP.activities}</p>`;
+  let html = `<p class="help">${HELP.activities}</p>`;
   if (plot) {
     const trees = plot.low + plot.high;
     html += `<h2>Plot ${plot.id} · ${COVER_NAMES[plot.cover] || ""}${trees ? ` · ${trees} tree${trees > 1 ? "s" : ""}` : ""}${plot.elevation ? ` · +${plot.elevation}` : ""}</h2>`;

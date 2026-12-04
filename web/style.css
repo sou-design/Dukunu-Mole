@@ -119,3 +119,5 @@ label.check { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .rules-back { margin: 0; padding: 10px 16px; border: 1px solid #D9D2C3; border-radius: 999px; background: #fff; color: #555; font-weight: bold; }
 
 #panel .park { margin-bottom: 12px; }
+.news-tag { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #FFF4D6; color: #8A5A00; font-size: .75rem; font-weight: bold; }
+.news .park li { margin: 8px 0; }
