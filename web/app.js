@@ -13,7 +13,7 @@ const WOOD = ["householdWood", "importedWood", "lowWood", "highWood"];
 const HELP = {
   ready: "The game master will start the round.",
   park: "The park manager is creating the park. Wait.",
-  activities: "Tap a plot and choose an activity for one family. Everyone sees your cards as you place them.",
+  activities: "Tap a plot and choose an activity for one family. Everyone sees your activities as you place them.",
   guard: "The forest guard is checking. Wait.",
   market: "Choose what you sell, what you buy and how many families get health and education. Everyone sees your choices.",
   results: "Here is what happened this decade.",
@@ -36,7 +36,25 @@ byId("login").addEventListener("submit", ev => {
   const name = byId("name").value.trim();
   if (name.length < 2) return;
   join(name);
+  showRules();
 });
+
+const slides = byId("slides");
+const dots = [...document.querySelectorAll("#dots i")];
+function slideIndex() { return Math.round(slides.scrollLeft / slides.clientWidth); }
+function updateDots() {
+  const i = slideIndex();
+  dots.forEach((d, k) => d.classList.toggle("on", k === i));
+  byId("rulesNext").textContent = i === dots.length - 1 ? "Start playing" : "Next";
+  byId("rulesBack").style.visibility = i === 0 ? "hidden" : "visible";
+}
+function showRules() { byId("rules").classList.remove("hidden"); slides.scrollLeft = 0; updateDots(); }
+function hideRules() { byId("rules").classList.add("hidden"); }
+slides.addEventListener("scroll", updateDots);
+byId("rulesNext").onclick = () => slideIndex() === dots.length - 1 ? hideRules() : slides.scrollBy({ left: slides.clientWidth, behavior: "smooth" });
+byId("rulesBack").onclick = () => slides.scrollBy({ left: -slides.clientWidth, behavior: "smooth" });
+byId("rulesClose").onclick = hideRules;
+byId("rulesBtn").onclick = showRules;
 
 try { const saved = localStorage.getItem("dm.name"); if (saved) join(saved); } catch (e) {}
 
@@ -155,7 +173,7 @@ function cardsToSend() {
 function huntingHtml(report) {
   const hunts = (report && report.hunting) || [];
   return hunts.length
-    ? "<h2>Hunting</h2>" + hunts.map(h => `<p>Plot ${h.plot}: the die gave <b>${h.animals}</b> animal${h.animals === 1 ? "" : "s"}.</p>`).join("")
+    ? "<h2>Hunting</h2>" + hunts.map(h => `<p>Plot ${h.plot}: you hunted <b>${h.animals}</b> animal${h.animals === 1 ? "" : "s"}.</p>`).join("")
     : "";
 }
 
@@ -178,7 +196,7 @@ function renderActivities(panel) {
     const shown = inTown ? here : here.filter(o => o.code === "ecoGuide" ? !hasGuide : !hasMain);
     if (shown.length || !placed.length) {
       html += shown.map(o => o.code === "hunting"
-        ? `<div class="option">Hunting – the die decides the animals <small>${price(o.cost)}</small><div class="choices">
+        ? `<div class="option">Hunting – the number of animals is random <small>${price(o.cost)}</small><div class="choices">
             <button data-hunt ${can(o.cost) ? "" : "disabled"}>Randomize</button></div></div>`
         : variants(o, plot).map(v => button(
             `data-code="${o.code}" data-tree="${v.tree}"` + (v.permit ? ` data-permit="${o.permit}"` : ""),
@@ -186,9 +204,9 @@ function renderActivities(panel) {
         || "<p>Nothing your team can do here.</p>";
     }
   }
-  html += `<h2>Your cards (${cart.length})</h2>` + (cart.length
+  html += `<h2>Your activities (${cart.length})</h2>` + (cart.length
     ? "<ul class='cart'>" + cart.map((c, i) => `<li>${c.label} · plot ${c.plot} · ${price(c.cost)} <button data-remove="${i}">✕</button></li>`).join("") + "</ul>"
-    : "<p>No card yet.</p>");
+    : "<p>No activity yet.</p>");
   html += sharedBar();
   html += othersCardsHtml();
   html += permissionsHtml();
@@ -213,7 +231,7 @@ function renderActivities(panel) {
 function othersCardsHtml() {
   const mine = state.community.color;
   const others = (state.planned || []).filter(p => p.team !== mine);
-  if (!others.length) return "<h2>Other teams</h2><p>No card yet.</p>";
+  if (!others.length) return "<h2>Other teams</h2><p>No activity yet.</p>";
   return "<h2>Other teams</h2><ul class='cart'>" + others.map(p =>
     `<li><b style="color:${teamColor(p.team)}">${p.team}</b> · ${ACTIVITY_NAMES[p.code] || p.code} · plot ${p.plot}</li>`).join("") + "</ul>";
 }
