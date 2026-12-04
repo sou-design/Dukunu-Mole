@@ -360,9 +360,9 @@ DMModel >> ownerMatrix [
 	^ #(
 	N N N N N N N N
 	N N N N N N N N
-	N B N N N N N N
+	N B N N N N Y N
 	N B N N N Y N N
-	N N N N N Y N N
+	N N N N N N N N
 	N N G N R N N N
 	N N N G R N N N
 	N N N N N N N N
