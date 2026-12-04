@@ -59,10 +59,6 @@ div.option { display: block; }
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper button { width: 40px; height: 40px; margin: 0; font-size: 1.2rem; }
 .stepper b { min-width: 1.5em; text-align: center; }
-.sendbar { position: sticky; bottom: 0; background: #fff; padding-top: 8px; }
-.sendbar span { font-size: .8rem; }
-.sendbar .todo { color: #B7791F; }
-.sendbar .done { color: #2F855A; }
 .pawns { letter-spacing: 2px; color: #2F855A; }
 .pawns i { font-style: normal; color: #ccc; }
 label.check { display: flex; gap: 8px; align-items: center; padding: 6px 0; }

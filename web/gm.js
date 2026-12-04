@@ -44,7 +44,7 @@ function renderGame(s) {
   const lobby = s.phase === "lobby";
   byId("start").classList.toggle("hidden", !lobby);
   byId("round").textContent = lobby ? "" : `Round ${s.round} / ${s.maxRounds}`;
-  byId("phase").textContent = (PHASES[s.phase] || s.phase) + (s.tourists ? ` · ${s.tourists} tourists, ${s.guided} guided` : "")
+  byId("phase").textContent = phaseName(s) + (s.tourists ? ` · ${s.tourists} tourists, ${s.guided} guided` : "")
     + (s.inspection && s.inspection.team ? ` · Guard on plot ${s.inspection.plot}: ${s.inspection.team} ${s.inspection.legal ? "legal" : `caught, fine ${s.inspection.fine}`}` : "");
   byId("proceed").classList.toggle("hidden", !NEXT[s.phase]);
   byId("proceed").textContent = NEXT[s.phase] || "";

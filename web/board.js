@@ -29,6 +29,10 @@ function svg(tag, attrs, parent) {
   return el;
 }
 
+function phaseName(s) {
+  return s.phase === "ready" && s.round === 1 ? "Round ready to start" : PHASES[s.phase] || s.phase;
+}
+
 function teamColor(name) {
   return TEAM_COLORS[name] || "#555";
 }

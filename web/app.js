@@ -29,6 +29,7 @@ function join(name) {
   try { localStorage.setItem("dm.name", name); } catch (e) {}
   byId("login").classList.add("hidden");
   byId("game").classList.remove("hidden");
+  byId("rulesBtn").classList.remove("hidden");
 }
 
 byId("login").addEventListener("submit", ev => {
@@ -134,7 +135,7 @@ function onState(s) {
   byId("team").textContent = team ? team.color + " team" : (s.parkManager ? "Park manager" : "No team yet");
   byId("team").style.color = team ? teamColor(team.color) : "";
   byId("round").textContent = s.phase === "lobby" ? "" : `Round ${s.round} / ${s.maxRounds}` + (s.tourists ? ` · ${s.tourists} tourists` : "");
-  byId("phase").textContent = PHASES[s.phase] || s.phase;
+  byId("phase").textContent = phaseName(s);
   refresh();
 }
 
@@ -179,7 +180,7 @@ function renderPanel() {
   else if (state.phase === "activities") renderActivities(panel);
   else if (state.phase === "market") renderMarket(panel);
   else if (state.phase === "results" || state.phase === "ended") renderResults(panel);
-  else panel.innerHTML = `<p class="help">${HELP[state.phase] || "Wait for the game master."}</p>`;
+  else panel.innerHTML = `<p class="help">${state.phase === "ready" && state.round === 1 ? "The game master will start the round." : HELP[state.phase] || "Wait for the game master."}</p>`;
 }
 
 
@@ -209,9 +210,6 @@ function share(value) {
   send({ type: "submit", value });
 }
 
-function sharedBar() {
-  return `<div class="sendbar"><span class="done">Shared live with everyone ✓</span></div>`;
-}
 
 function cardsToSend() {
   return cart.map(c => ({ plot: c.plot, code: c.code, permit: c.permit === true, tree: c.tree || "" }));
@@ -254,7 +252,6 @@ function renderActivities(panel) {
   html += `<h2>Your activities (${cart.length})</h2>` + (cart.length
     ? "<ul class='cart'>" + cart.map((c, i) => `<li>${c.label} · plot ${c.plot} · ${price(c.cost)} <button data-remove="${i}">✕</button></li>`).join("") + "</ul>"
     : "<p>No activity yet.</p>");
-  html += sharedBar();
   html += othersCardsHtml();
   html += permissionsHtml();
   panel.innerHTML = html;
@@ -350,7 +347,6 @@ function renderMarket(panel) {
       ${stepper("buy" + k, (sell["buy" + k] || 0) + Math.floor(cash / state.buyPrices[k]))}</div>`).join("")}
     <h2>Health and education</h2>
     <div class="row"><span>Families <small>1 dobra each, only if the needs are met</small></span>${stepper("health", t.families)}</div>
-    ${sharedBar()}
     ${othersOrdersHtml()}`;
   panel.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
     sell[b.dataset.step] = (sell[b.dataset.step] || 0) + +b.dataset.by;
