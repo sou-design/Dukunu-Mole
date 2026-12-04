@@ -2,7 +2,7 @@ const TEAM_COLORS = { blue: "#2B6CB0", green: "#2F855A", red: "#C53030", yellow:
 const COVER_COLORS = { F: "#E9D8A6", U: "#B8B8B8", P: "#1E5631", S: "#76B947", X: "#A9D6F5" };
 const PHASES = {
   lobby: "Waiting for players",
-  ready: "Round ready to start",
+  ready: "Look at the new map and discuss",
   park: "The park manager creates the park",
   activities: "Place your activities",
   guard: "The forest guard is checking",

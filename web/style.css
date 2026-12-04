@@ -116,8 +116,6 @@ label.check { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .legend b { display: block; font-size: .95rem; }
 .legend small { display: block; font-size: .78rem; color: #777; }
 .sw { flex: none; width: 32px; height: 32px; object-fit: contain; }
-.cocoa-tag { display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: .9rem; color: #6B3E26; background: #F3EBDD; border-radius: 6px; }
-.marks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding: 10px; background: #F5F1E8; border-radius: 10px; font-size: .82rem; }
-.marks span { display: flex; align-items: center; gap: 8px; }
-.marks svg { width: 24px; height: 24px; flex: none; }
 .rules-back { margin: 0; padding: 10px 16px; border: 1px solid #D9D2C3; border-radius: 999px; background: #fff; color: #555; font-weight: bold; }
+
+#panel .park { margin-bottom: 12px; }

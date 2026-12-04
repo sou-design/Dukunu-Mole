@@ -31,14 +31,14 @@
     <div id="slides" class="slides">
       <section class="slide">
         <h3>You are a community</h3>
-        <p>Your team lives on an island. The game runs from 1980 to today, in 4 rounds of 10 years. Your families need two things every round:</p>
+        <p>Your team lives on an island. The game has 4 rounds, each one is 10 years. Your families need two things every round:</p>
         <div class="goal">
           <div><b>Food</b><span>1 per family</span></div>
-          <div><b>Wood</b><span>1, then 2 from round 3</span></div>
+          <div><b>Wood</b><span data-from="1" data-until="2">1 for your community</span><span data-from="3">2 for your community</span></div>
         </div>
         <p class="note">What is missing is bought at the market, with a loan if you have no money.</p>
-        <p class="note">When food and wood are covered, you can pay for health and education (1 dobra per family). Educated families can take the best jobs in town.</p>
-        <p class="note">A new family joins every round, so your needs grow.</p>
+        <p class="note">When food and wood are covered, you can pay for health and education (1 dobra per family).<span data-from="2"> Educated families can take skilled jobs in town.</span></p>
+        <p class="note" data-from="2">A new family joins every round, so your needs grow.</p>
       </section>
       <section class="slide">
         <h3>Read the map: the land</h3>
@@ -47,7 +47,7 @@
           <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#E9D8A6" stroke="#888" stroke-width="1"/></svg><div><b>Farmland</b><small>For vegetables</small></div></li>
           <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#76B947" stroke="#888" stroke-width="1"/></svg><div><b>Secondary forest</b><small>Young forest. Cocoa can be planted here</small></div></li>
           <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#1E5631" stroke="#888" stroke-width="1"/></svg><div><b>Primary forest</b><small>Old, rich forest with valuable trees</small></div></li>
-          <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#B8B8B8" stroke="#888" stroke-width="1"/></svg><div><b>Town</b><small>Jobs, from round 2</small></div></li>
+          <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#B8B8B8" stroke="#888" stroke-width="1"/></svg><div><b>Town</b><small data-from="1" data-until="1">The island's town</small><small data-from="2">Jobs for your families</small></div></li>
           <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#A9D6F5" stroke="#A9D6F5" stroke-width="1"/></svg><div><b>Sea</b><small>Nothing to do there</small></div></li>
         </ul>
       </section>
@@ -57,10 +57,9 @@
           <li><img class="sw" src="/icons/lowValueTree.png" alt=""><div><b>Young tree</b><small>Low value wood</small></div></li>
           <li><img class="sw" src="/icons/highValueTree.png" alt=""><div><b>Old tree</b><small>High value wood</small></div></li>
           <li><svg class="sw" viewBox="0 0 30 30"><line x1="2" y1="15" x2="28" y2="15" stroke="#4A4A4A" stroke-width="6" stroke-linecap="round"/></svg><div><b>Road</b><small>Transport is cheaper near a road</small></div></li>
-          <li><img class="sw" src="/icons/elevation2.png" alt=""><div><b>High plot</b><small>+1 to +3. No logging permit up there</small></div></li>
+          <li><img class="sw" src="/icons/elevation2.png" alt=""><div><b>High plot</b><small>Height +1 to +3<span data-from="3">. No logging permit up there</span></small></div></li>
           <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#76B947" stroke="#2F855A" stroke-width="3"/></svg><div><b>Border in a team's colour</b><small>That team owns the plot. Others need its permission</small></div></li>
-          <li><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#1E5631" stroke="#888" stroke-width="1"/><polygon points="22.3,11 22.3,19 15,23.5 7.7,19 7.7,11 15,6.5" fill="none" stroke="#000" stroke-width="1.2" stroke-dasharray="2 2"/></svg><div><b>Dashed line inside</b><small>The park, from round 3</small></div></li>
-          <li><span class="sw cocoa-tag">C2</span><div><b>Cocoa plantation</b><small>Its year: 1, 2 or 3</small></div></li>
+          <li data-from="3"><svg class="sw" viewBox="0 0 30 30"><polygon points="26.3,8.5 26.3,21.5 15,28 3.7,21.5 3.7,8.5 15,2" fill="#1E5631" stroke="#888" stroke-width="1"/><polygon points="22.3,11 22.3,19 15,23.5 7.7,19 7.7,11 15,6.5" fill="none" stroke="#000" stroke-width="1.2" stroke-dasharray="2 2"/></svg><div><b>Dashed line inside</b><small>The park</small></div></li>
         </ul>
       </section>
       <section class="slide">
@@ -75,24 +74,21 @@
           <li><i class="forest">L</i><div><b>Commercial wood</b><small>Forest · cuts every tree · transport</small></div><em>wood to sell</em></li>
         </ul>
       </section>
-      <section class="slide">
-        <h3>Activities: town and tourism</h3>
+      <section class="slide" data-from="2">
+        <h3>Activities: town<span data-from="3"> and tourism</span></h3>
         <ul class="acts">
-          <li><i class="town">M</i><div><b>Moto-taxi</b><small>Town · from round 2</small></div><em>1 dobra</em></li>
-          <li><i class="town">J</i><div><b>Skilled job</b><small>Town · from round 2 · educated families · 2 places</small></div><em>4 dobras</em></li>
-          <li><i class="forest">E</i><div><b>Eco-guide</b><small>Forest · from round 3 · needs a certificate</small></div><em>3 dobras per tourist</em></li>
+          <li><i class="town">M</i><div><b>Moto-taxi</b><small>Town</small></div><em>1 dobra</em></li>
+          <li><i class="town">J</i><div><b>Skilled job</b><small>Town · educated families · 2 places per town plot</small></div><em>4 dobras</em></li>
+          <li data-from="3"><i class="forest">E</i><div><b>Eco-guide</b><small>Forest · needs a certificate</small></div><em>3 dobras per tourist</em></li>
         </ul>
-        <div class="marks">
-          <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2F855A" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 1.5"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">F</text></svg>Dashed: chosen, can still change</span>
-          <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2F855A"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">F</text></svg>Full: done</span>
-        </div>
       </section>
       <section class="slide">
         <h3>A round</h3>
         <ol class="steps">
-          <li><b>Activities</b><span>Tap a plot, then choose an activity. Each family does one activity, and each plot takes one activity (the town takes many). Everyone sees the choices live, so be quick on the plots you want.</span></li>
+          <li><b>Activities</b><span>Tap a plot, then choose an activity. Each family does one activity, and each plot takes one activity<span data-from="2"> (the town takes several)</span>. Everyone sees the choices live, so be quick on the plots you want.</span></li>
           <li><b>Market</b><span>Your activities produce. Sell what you don't need, buy what you miss, and choose how many families get health and education.</span></li>
-          <li><b>Results</b><span>See what you got. Then the island changes: forests left alone grow back, forests that were cut get poorer.</span></li>
+          <li><b>Results</b><span>See what your community got, and if its needs were met.</span></li>
+          <li><b>New map</b><span>The game master updates the board. Look at the new map and discuss.</span></li>
         </ol>
       </section>
       <section class="slide">
@@ -105,17 +101,17 @@
         <p class="note">Transport costs 1 dobra on a plot with a road, more the further from a road.</p>
         <p class="note">Loan: you get 3 dobras now and pay back 4 at the start of the next round.</p>
       </section>
-      <section class="slide">
-        <h3>From round 3: the park</h3>
+      <section class="slide" data-from="3">
+        <h3>The park</h3>
         <ul class="park">
-          <li>One player becomes the park manager. They choose 5 plots for the park and what is forbidden inside.</li>
+          <li>The park manager chose 5 plots for the park and what is forbidden inside.</li>
           <li>Cutting wood outside the park needs a permit, bought with the activity. No permit on high plots.</li>
           <li>The forest guard checks one plot. Wood cut without the right is confiscated, and a fine can follow.</li>
-          <li>Tourists arrive. The park manager sells eco-guide certificates for 1 dobra.</li>
+          <li>Tourists come. The park manager sells eco-guide certificates for 1 dobra.</li>
         </ul>
       </section>
     </div>
-    <div class="rules-foot"><button id="rulesBack" class="rules-back">Back</button><span id="dots" class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button id="rulesNext" class="rules-next">Next</button></div>
+    <div class="rules-foot"><button id="rulesBack" class="rules-back">Back</button><span id="dots" class="dots"></span><button id="rulesNext" class="rules-next">Next</button></div>
   </div>
 </div>
 <script src="/board.js"></script>

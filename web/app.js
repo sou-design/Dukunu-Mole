@@ -11,7 +11,7 @@ let marketTouched = false;
 const FOOD = ["chicken", "gathering", "hunting", "vegetables"];
 const WOOD = ["householdWood", "importedWood", "lowWood", "highWood"];
 const HELP = {
-  ready: "The game master will start the round.",
+  ready: "Look at the new map and discuss.",
   park: "The park manager is creating the park. Wait.",
   activities: "Tap a plot and choose an activity for one family. Everyone sees your activities as you place them.",
   guard: "The forest guard is checking. Wait.",
@@ -36,19 +36,30 @@ byId("login").addEventListener("submit", ev => {
   const name = byId("name").value.trim();
   if (name.length < 2) return;
   join(name);
-  showRules();
+  wantRules = true;
 });
 
+let wantRules = false;
 const slides = byId("slides");
-const dots = [...document.querySelectorAll("#dots i")];
+let dots = [];
 function slideIndex() { return Math.round(slides.scrollLeft / slides.clientWidth); }
 function updateDots() {
   const i = slideIndex();
   dots.forEach((d, k) => d.classList.toggle("on", k === i));
-  byId("rulesNext").textContent = i === dots.length - 1 ? "Start playing" : "Next";
+  byId("rulesNext").textContent = i < dots.length - 1 ? "Next" : "Start playing";
   byId("rulesBack").style.visibility = i === 0 ? "hidden" : "visible";
 }
-function showRules() { byId("rules").classList.remove("hidden"); slides.scrollLeft = 0; updateDots(); }
+function showRules() {
+  const round = (state && state.round) || 1;
+  slides.querySelectorAll(".slide").forEach(e => e.classList.toggle("hidden", +(e.dataset.from || 1) > round));
+  slides.querySelectorAll(".slide [data-from]").forEach(e => e.classList.toggle("hidden", +e.dataset.from > round || +(e.dataset.until || 9) < round));
+  const count = slides.querySelectorAll(".slide:not(.hidden)").length;
+  byId("dots").innerHTML = "<i></i>".repeat(count);
+  dots = [...byId("dots").querySelectorAll("i")];
+  byId("rules").classList.remove("hidden");
+  slides.scrollLeft = 0;
+  updateDots();
+}
 function hideRules() { byId("rules").classList.add("hidden"); }
 slides.addEventListener("scroll", updateDots);
 byId("rulesNext").onclick = () => slideIndex() === dots.length - 1 ? hideRules() : slides.scrollBy({ left: slides.clientWidth, behavior: "smooth" });
@@ -100,6 +111,7 @@ function restoreSentChoices(s) {
 
 function onState(s) {
   state = s;
+  if (wantRules) { wantRules = false; showRules(); }
   if (s.phase !== lastPhase) {
     cart = []; chosen = []; sell = {}; sent = ""; marketTouched = false; selectedPlot = 0; lastPhase = s.phase; show("");
     restoreSentChoices(s);
@@ -156,6 +168,30 @@ function renderPanel() {
   else panel.innerHTML = `<p class="help">${HELP[state.phase] || "Wait for the game master."}</p>`;
 }
 
+function newsHtml() {
+  return NEWS[state.round] ? `<h2>New this round</h2><ul class="park">${NEWS[state.round].map(n => `<li>${n}</li>`).join("")}</ul>` : "";
+}
+
+const NEWS = {
+  2: [
+    "A new family joins your community, and one more every round.",
+    "Jobs open in town: moto-taxi (M) pays 1 dobra, skilled job (J) pays 4 dobras, for educated families only, 2 places.",
+    "One player leaves their community to become the park manager."
+  ],
+  3: [
+    "Your community now needs 2 wood each round.",
+    "The park manager creates a park of 5 plots and decides what is forbidden inside.",
+    "Cutting wood outside the park needs a permit. No permit on high plots.",
+    "The forest guard checks one plot. Wood cut without the right is confiscated, and a fine can follow.",
+    "3 tourists arrive. An eco-guide (E) needs a certificate from the park manager (1 dobra) and earns 3 dobras per tourist."
+  ],
+  4: [
+    "A new family joins your community.",
+    "The town grows onto the red community's farmland, with 2 more skilled jobs. Red gets another plot, and a new road is built.",
+    "More tourists come: one more than were guided last round."
+  ]
+};
+
 function share(value) {
   if (JSON.stringify(value) === sent) return;
   sent = JSON.stringify(value);
@@ -186,7 +222,7 @@ function renderActivities(panel) {
   const why = cost => familiesLeft() === 0 ? "no family left" : `needs ${price(cost)}`;
   const button = (attrs, label, cost) => `<button class="option" ${attrs} ${can(cost) ? "" : "disabled"}>
     <span>${label}</span><small>${can(cost) ? price(cost) : why(cost)}</small></button>`;
-  let html = `<p class="help">${HELP.activities}</p>`;
+  let html = newsHtml() + `<p class="help">${HELP.activities}</p>`;
   if (plot) {
     const trees = plot.low + plot.high;
     html += `<h2>Plot ${plot.id} · ${COVER_NAMES[plot.cover] || ""}${trees ? ` · ${trees} tree${trees > 1 ? "s" : ""}` : ""}${plot.elevation ? ` · +${plot.elevation}` : ""}</h2>`;
