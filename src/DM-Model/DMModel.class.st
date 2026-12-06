@@ -297,9 +297,9 @@ DMModel >> isFree: aPlot [
 	^ activities noneSatisfy: [ :each | each plot == aPlot and: [ each class sharesPlot not ] ]
 ]
 
-{ #category : 'park' }
+{ #category : 'testing' }
 DMModel >> isInPark: aPlot [
-	^ aPlot aggregates anySatisfy: [ :each | each class = DMPark ]
+	^ (self entitiesOfClass: DMPark) anySatisfy: [ :park | park components includes: aPlot ]
 ]
 
 { #category : 'as yet unclassified' }

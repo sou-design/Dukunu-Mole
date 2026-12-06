@@ -125,6 +125,8 @@ function restoreSentChoices(s) {
 
 function onState(s) {
   state = s;
+  if (s.parkManager) { wantRules = false; newsRound = s.round; hideRules(); }
+  byId("rulesBtn").classList.toggle("hidden", !!s.parkManager);
   if (wantRules) { wantRules = false; newsRound = s.round; showRules(); }
   if (s.phase === "activities" && NEWS[s.round] && s.round !== newsRound) { newsRound = s.round; showNews(s.round); }
   if (s.phase !== lastPhase) {

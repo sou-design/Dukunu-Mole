@@ -117,3 +117,17 @@ label.check { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 #panel .park { margin-bottom: 12px; }
 .news-tag { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #FFF4D6; color: #8A5A00; font-size: .75rem; font-weight: bold; }
 .news .park li { margin: 8px 0; }
+.cormas-projection body { background: #fff; font-size: 1.25rem; }
+.cormas-projection header { justify-content: center; }
+.cormas-projection h1 { font-size: 1.6rem; }
+.cormas-projection .gm-layout { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.cormas-projection .gm-layout > div { display: contents; }
+.cormas-projection .card { box-shadow: none; margin: 0; }
+.cormas-projection #round { font-size: 2.4rem; font-weight: bold; text-align: center; }
+.cormas-projection #phase { font-size: 1.5rem; color: #444; text-align: center; }
+.cormas-projection #lobbyBox { text-align: center; padding: 2rem 3rem; border-radius: 16px; box-shadow: 0 4px 24px rgba(0, 0, 0, .08); }
+.cormas-projection #lobbyBox:has(#start.hidden) { display: none; }
+.cormas-projection .qr { width: min(52vh, 60vw); }
+.cormas-projection #boardBox { order: 1; width: min(94vw, calc((100vh - 12rem) * 1.25)); border-radius: 10px; box-shadow: 0 4px 24px rgba(0, 0, 0, .08); }
+.cormas-projection .board { max-width: none; max-height: calc(100vh - 12rem); }
+.cormas-projection .card:has(#teams) { order: 2; width: min(94vw, 1200px); }
