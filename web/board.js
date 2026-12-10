@@ -19,6 +19,10 @@ const RESOURCE_NAMES = {
   chicken: "Chicken", importedWood: "Imported wood"
 };
 
+function activityIcon(parent, code, cx, cy, size) {
+  svg("image", { href: `/icons/${code}.png`, x: cx - size / 2, y: cy - size / 2, width: size, height: size, "pointer-events": "none" }, parent);
+}
+
 const byId = id => document.getElementById(id);
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -58,6 +62,7 @@ function drawBoard(container, cells, options = {}) {
   });
   const ground = svg("g", {}, root);
   const roads = svg("g", { class: "roads" }, root);
+  const borders = svg("g", { class: "borders" }, root);
   const items = svg("g", {}, root);
   const corners = (x, y, s) => [0, 1, 2, 3, 4, 5]
     .map(i => { const a = Math.PI / 180 * (60 * i - 30); return `${x + s * Math.cos(a)},${y + s * Math.sin(a)}`; })
@@ -74,15 +79,12 @@ function drawBoard(container, cells, options = {}) {
     const [x, y] = centre(c);
     const cell = svg("g", { class: "cell", "data-id": c.id }, ground);
     svg("polygon", {
-      points: corners(x, y, r - 1),
+      points: corners(x, y, r),
       fill: COVER_COLORS[c.cover] || "#fff",
-      stroke: c.owner ? teamColor(c.owner) : (c.cover === "X" ? "#A9D6F5" : "#888"),
-      "stroke-width": c.owner ? 4 : 1
+      stroke: c.cover === "X" ? COVER_COLORS.X : "#7A7462",
+      "stroke-width": 0.6
     }, cell);
     if (c.cover === "X") return;
-    if (c.park) {
-      svg("polygon", { points: corners(x, y, r - 6), fill: "none", stroke: "#000", "stroke-width": 1.5, "stroke-dasharray": "3 3" }, cell);
-    }
     if (options.selectable && options.selectable.has(c.id)) cell.classList.add("selectable");
     if (options.selectable && options.selectable.size && !options.selectable.has(c.id)) cell.classList.add("dim");
     if (options.selected === c.id) cell.classList.add("selected");
@@ -103,30 +105,59 @@ function drawBoard(container, cells, options = {}) {
       svg("text", { x: x - 18, y: y - 8, class: "cocoa" }, g).textContent = "C" + c.cocoa;
     }
     if (c.activity) {
-      svg("circle", { cx: x, cy: y, r: 9, fill: teamColor(c.activityTeam), stroke: "#fff", "stroke-width": 1.5 }, g);
-      svg("text", { x: x, y: y + 4, class: "badge" }, g).textContent = ACTIVITY_LETTERS[c.activity] || "?";
+      svg("circle", { cx: x, cy: y, r: 18, fill: "#fff", stroke: teamColor(c.activityTeam), "stroke-width": 4.5 }, g);
+      activityIcon(g, c.activity, x, y, 27);
     }
     (c.ecoGuides || []).forEach((team, i) => {
-      svg("circle", { cx: x + 14 - i * 10, cy: y + 12, r: 6, fill: teamColor(team), stroke: "#fff", "stroke-width": 1.5 }, g);
-      svg("text", { x: x + 14 - i * 10, y: y + 15, class: "badge small" }, g).textContent = "E";
+      svg("circle", { cx: x + 15 - i * 12, cy: y + 15, r: 8.5, fill: "#fff", stroke: teamColor(team), "stroke-width": 3 }, g);
+      activityIcon(g, "ecoGuide", x + 15 - i * 12, y + 15, 13);
     });
     const planned = (options.planned || []).filter(p => p.plot === c.id);
     const mains = planned.filter(p => p.code !== "ecoGuide");
     const guides = planned.filter(p => p.code === "ecoGuide");
+    const plannedRadius = mains.length > 1 ? 12 : 18;
     mains.forEach((p, i) => {
-      const px = x + (i - (mains.length - 1) / 2) * 20;
-      svg("circle", { cx: px, cy: y, r: 9, fill: teamColor(p.team), stroke: "#fff", "stroke-width": 1.5, "stroke-dasharray": "2 1.5", opacity: 0.9 }, g);
-      svg("text", { x: px, y: y + 4, class: "badge" }, g).textContent = ACTIVITY_LETTERS[p.code] || "?";
+      const px = x + (i - (mains.length - 1) / 2) * (plannedRadius * 2 + 2);
+      svg("circle", { cx: px, cy: y, r: plannedRadius, fill: "#fff", stroke: teamColor(p.team), "stroke-width": 4, "stroke-dasharray": "5 3", opacity: 0.95 }, g);
+      activityIcon(g, p.code, px, y, plannedRadius * 1.4);
     });
     guides.forEach((p, i) => {
       const px = x + 14 - i * 10;
-      svg("circle", { cx: px, cy: y + 12, r: 6, fill: teamColor(p.team), stroke: "#fff", "stroke-width": 1.5, "stroke-dasharray": "2 1.5", opacity: 0.9 }, g);
-      svg("text", { x: px, y: y + 15, class: "badge small" }, g).textContent = "E";
+      svg("circle", { cx: px, cy: y + 15, r: 8.5, fill: "#fff", stroke: teamColor(p.team), "stroke-width": 3, "stroke-dasharray": "3 2", opacity: 0.9 }, g);
+      activityIcon(g, "ecoGuide", px, y + 15, 13);
     });
     if (options.marks && options.marks[c.id]) {
-      svg("circle", { cx: x, cy: y, r: 10, fill: "#fff", stroke: "#000", "stroke-width": 2 }, g);
-      svg("text", { x: x, y: y + 4, class: "badge dark" }, g).textContent = options.marks[c.id];
+      svg("circle", { cx: x, cy: y, r: 18, fill: "#FFF3B0", stroke: "#1B1B1B", "stroke-width": 3 }, g);
+      activityIcon(g, options.marks[c.id], x, y, 27);
     }
+  });
+  const cornerPoint = (x, y, s, i) => {
+    const a = Math.PI / 180 * (60 * i - 30);
+    return [x + s * Math.cos(a), y + s * Math.sin(a)];
+  };
+  const neighbourOnSide = (c, side) => {
+    const shift = c.row % 2 === 0 ? 0 : -1;
+    const steps = [[0, 1], [1, shift + 1], [1, shift], [0, -1], [-1, shift], [-1, shift + 1]];
+    const [dr, dc] = steps[side];
+    return cells.find(n => n.row === c.row + dr && n.col === c.col + dc);
+  };
+  const outline = (c, inset, colour, width, dash, sameGroup) => {
+    const [x, y] = centre(c);
+    const inGroup = side => {
+      const n = neighbourOnSide(c, (side + 6) % 6);
+      return n && sameGroup(n);
+    };
+    [0, 1, 2, 3, 4, 5].forEach(side => {
+      if (inGroup(side)) return;
+      const [x1, y1] = cornerPoint(x, y, inGroup(side - 1) ? r : r - inset, side);
+      const [x2, y2] = cornerPoint(x, y, inGroup(side + 1) ? r : r - inset, side + 1);
+      const line = svg("line", { x1, y1, x2, y2, stroke: colour, "stroke-width": width, "stroke-linecap": "round" }, borders);
+      if (dash) line.setAttribute("stroke-dasharray", dash);
+    });
+  };
+  visible.filter(c => c.cover !== "X").forEach(c => {
+    if (c.owner) outline(c, 2, teamColor(c.owner), 3.5, null, n => n.owner === c.owner);
+    if (c.park) outline(c, 5, "#1B1B1B", 1.5, "4 3", n => n.park);
   });
   container.replaceChildren(root);
 }

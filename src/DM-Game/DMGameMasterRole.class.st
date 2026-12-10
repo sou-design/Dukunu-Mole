@@ -5,6 +5,12 @@ Class {
 	#package : 'DM-Game'
 }
 
+{ #category : 'testing' }
+DMGameMasterRole class >> isGameMaster [
+	^ true
+
+]
+
 { #category : 'as yet unclassified' }
 DMGameMasterRole class >> roleName [
 	^ 'GameMaster'
